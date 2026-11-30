@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-11-23T18:52:19.758Z",
+  "checked_at": "2026-11-30T18:22:06.159Z",
   "total": 138,
-  "ok": 116,
-  "redirected": 24,
-  "blocked": 17,
+  "ok": 120,
+  "redirected": 26,
+  "blocked": 18,
   "failed": 0,
-  "unreachable": 5,
+  "unreachable": 0,
   "links": [
     {
       "url": "https://aborfesztival.hu/",
@@ -229,9 +229,9 @@
     },
     {
       "url": "https://eromuvekejszakaja.hu",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: eromuvekejszakaja.hu:443, timeout: 10000ms)",
+      "status": 200,
+      "finalUrl": "https://eromuvekejszakaja.hu/",
+      "error": null,
       "deals": [
         "Erőművek Éjszakája"
       ]
@@ -430,9 +430,9 @@
     },
     {
       "url": "https://nav.gov.hu",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: nav.gov.hu:443, timeout: 10000ms)",
+      "status": 200,
+      "finalUrl": "https://nav.gov.hu/",
+      "error": null,
       "deals": [
         "Nyugdíjpénztári 20% adójóváírás",
         "Egészségpénztári 10% adójóváírás",
@@ -478,9 +478,9 @@
     },
     {
       "url": "https://oroksegnapok.gov.hu/",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: oroksegnapok.gov.hu:443, timeout: 10000ms)",
+      "status": 200,
+      "finalUrl": "https://oroksegnapok.gov.hu/",
+      "error": null,
       "deals": [
         "Kulturális Örökség Napjai"
       ]
@@ -604,7 +604,7 @@
     },
     {
       "url": "https://telex.hu/karakter/konyvespolc/2026/02/11/unnepi-konyvhet-david-szalay-booker-dij",
-      "status": 200,
+      "status": 403,
       "finalUrl": "https://telex.hu/karakter/konyvespolc/2026/02/11/unnepi-konyvhet-david-szalay-booker-dij",
       "error": null,
       "deals": [
@@ -757,9 +757,9 @@
     },
     {
       "url": "https://www.boraszat.hu/",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: www.boraszat.hu:443, timeout: 10000ms)",
+      "status": 200,
+      "finalUrl": "https://boraszat.hu/",
+      "error": null,
       "deals": [
         "Szüreti fesztiválok"
       ]
@@ -775,7 +775,7 @@
     },
     {
       "url": "https://www.bsi.hu/",
-      "status": 403,
+      "status": 200,
       "finalUrl": "https://www.bsi.hu/",
       "error": null,
       "deals": [
@@ -1048,9 +1048,9 @@
     },
     {
       "url": "https://www.nnk.gov.hu/",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: www.nnk.gov.hu:443, timeout: 10000ms)",
+      "status": 403,
+      "finalUrl": "https://nnk.gov.hu/",
+      "error": null,
       "deals": [
         "Ingyenes szűrőnapok",
         "Egészségnapok"
