@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-07T18:28:31.642Z",
+  "checked_at": "2026-12-09T12:05:41.366Z",
   "total": 138,
-  "ok": 119,
+  "ok": 114,
   "redirected": 25,
   "blocked": 17,
-  "failed": 0,
-  "unreachable": 2,
+  "failed": 1,
+  "unreachable": 6,
   "links": [
     {
       "url": "https://aborfesztival.hu/",
@@ -82,9 +82,9 @@
     },
     {
       "url": "https://artmoziegyesulet.hu",
-      "status": 200,
-      "finalUrl": "https://www.artmoziegyesulet.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: artmoziegyesulet.hu:443, timeout: 10000ms)",
       "deals": [
         "Európai Art Mozi Nap"
       ]
@@ -348,9 +348,9 @@
     },
     {
       "url": "https://kultura.hu/",
-      "status": 200,
-      "finalUrl": "https://kultura.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "The operation was aborted due to timeout",
       "deals": [
         "A Magyar Kultúra Napja"
       ]
@@ -375,7 +375,7 @@
     },
     {
       "url": "https://margitszigetiszinhaz.hu/",
-      "status": 200,
+      "status": 503,
       "finalUrl": "https://margitszigetiszinhaz.hu/",
       "error": null,
       "deals": [
@@ -514,7 +514,7 @@
     },
     {
       "url": "https://recordstoreday.com/",
-      "status": 202,
+      "status": 200,
       "finalUrl": "https://recordstoreday.com/",
       "error": null,
       "deals": [
@@ -550,7 +550,7 @@
     },
     {
       "url": "https://sparbudapestmaraton.hu/nevezesi-infok",
-      "status": 520,
+      "status": 202,
       "finalUrl": "https://sparbudapestmaraton.hu/nevezesi-infok",
       "error": null,
       "deals": [
@@ -757,9 +757,9 @@
     },
     {
       "url": "https://www.boraszat.hu/",
-      "status": "ERR",
-      "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: www.boraszat.hu:443, timeout: 10000ms)",
+      "status": 200,
+      "finalUrl": "https://boraszat.hu/",
+      "error": null,
       "deals": [
         "Szüreti fesztiválok"
       ]
@@ -830,25 +830,25 @@
     },
     {
       "url": "https://www.daypass.fit/category/hungary/",
-      "status": 200,
-      "finalUrl": "https://www.daypass.fit/category/hungary/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: ETIMEDOUT",
       "deals": [
         "Fitness ingyenes próbahét"
       ]
     },
     {
       "url": "https://www.egeszsegor.hu/spg/438423,343964/Majus-a-vernyomasmeres-honapja-merje-On-is-rendsze",
-      "status": 200,
-      "finalUrl": "https://www.egeszsegor.hu/spg/438423,343964/Majus-a-vernyomasmeres-honapja-merje-On-is-rendsze",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.egeszsegor.hu:443, timeout: 10000ms)",
       "deals": [
         "Vérnyomásmérés hónapja"
       ]
     },
     {
       "url": "https://www.elektromos-auto-palyazat.hu/",
-      "status": 200,
+      "status": 429,
       "finalUrl": "https://www.elektromos-auto-palyazat.hu/",
       "error": null,
       "deals": [
@@ -875,9 +875,9 @@
     },
     {
       "url": "https://www.fesztivalportal.hu/gasztronomiai-fesztival/bajai-halfozo-fesztival",
-      "status": 200,
-      "finalUrl": "https://www.fesztivalportal.hu/gasztronomiai-fesztival/bajai-halfozo-fesztival",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: ETIMEDOUT",
       "deals": [
         "Bajai Halászléfőző Népünnepély"
       ]
