@@ -43,6 +43,18 @@ Write-Log "npm: $($npmCommand.Source)"
 try {
     # cmd /c-n keresztül futtatjuk, így a natív stderr nem vált ki PowerShell NativeCommandError-t.
     $ErrorActionPreference = "Continue"
+
+    # Először szinkronizálunk az origin/main ággal, hogy a GitHub Actions bot commitjai ne okozzanak push ütközést.
+    $gitCommand = Get-Command git.exe -ErrorAction SilentlyContinue
+    if ($gitCommand) {
+        Write-Log "Git szinkronizálás (pull --rebase --autostash)..."
+        cmd /c "git pull --rebase --autostash origin main 2>&1" | Tee-Object -FilePath $logFile -Append
+        if ($LASTEXITCODE -ne 0) {
+            cmd /c "git rebase --abort 2>nul"
+            Write-Log "FIGYELMEZTETÉS: A git pull nem sikerült – a helyi állapottal folytatom."
+        }
+    }
+
     $importLine = "`"$($npmCommand.Source)`" run import 2>&1"
     cmd /c $importLine | Tee-Object -FilePath $logFile -Append
     $importExitCode = $LASTEXITCODE

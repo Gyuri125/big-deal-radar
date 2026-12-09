@@ -123,15 +123,15 @@ async function main(): Promise<void> {
 
   await Promise.all(Array.from({ length: concurrency }, worker));
 
-  const counts = summarizeLinkStatuses(results.map((result) => result.status));
+  const counts = summarizeLinkStatuses(results);
   const blocked = results.filter(
-    (result) => classifyLinkStatus(result.status) === 'blocked'
+    (result) => classifyLinkStatus(result.status, result.error) === 'blocked'
   );
   const failed = results.filter(
-    (result) => classifyLinkStatus(result.status) === 'failed'
+    (result) => classifyLinkStatus(result.status, result.error) === 'failed'
   );
   const unreachable = results.filter(
-    (result) => classifyLinkStatus(result.status) === 'unreachable'
+    (result) => classifyLinkStatus(result.status, result.error) === 'unreachable'
   );
   const redirected = results.filter(
     (result) =>

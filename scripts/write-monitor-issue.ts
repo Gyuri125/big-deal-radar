@@ -4,6 +4,9 @@ import path from 'node:path';
 interface MonitorItem {
   label: string;
   url: string;
+  similarity?: number;
+  new_years?: string[];
+  new_keywords?: string[];
 }
 
 interface MonitorReport {
@@ -44,7 +47,18 @@ const lines = [
 if (report.changed.length > 0) {
   lines.push('## Változott források', '');
   for (const item of report.changed) {
-    lines.push(`- **${item.label}** – ${item.url}`);
+    const details: string[] = [];
+    if (typeof item.similarity === 'number') {
+      details.push(`hasonlóság: ${Math.round(item.similarity * 100)}%`);
+    }
+    if (item.new_years && item.new_years.length > 0) {
+      details.push(`új évszámok: **${item.new_years.join(', ')}**`);
+    }
+    const suffix = details.length > 0 ? ` (${details.join(' · ')})` : '';
+    lines.push(`- **${item.label}** – ${item.url}${suffix}`);
+    if (item.new_keywords && item.new_keywords.length > 0) {
+      lines.push(`  - Új szavak minta: \`${item.new_keywords.join('`, `')}\``);
+    }
   }
   lines.push('');
 }

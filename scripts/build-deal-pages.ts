@@ -1,6 +1,17 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import {
+  calendarEventsForDeal,
+  dealTypeLabel as dealTypeText,
+  domainOf,
+  escapeHtml,
+  googleCalendarUrl,
+  googleMapsRouteUrl,
+  priceLabel,
+  sourceTypeLabel,
+} from '../src/shared/deal-helpers';
 import type { Deal } from '../src/types';
 import {
   effectiveDateLabel,
@@ -9,9 +20,8 @@ import {
   formatHuDate,
   parseISODate,
   toISODate,
-  addDays,
 } from '../src/utils/dates';
-import { buildVCalendar, type IcsEvent } from '../src/utils/ics';
+import { buildVCalendar } from '../src/utils/ics';
 import {
   classifyLinkStatus,
   summarizeLinkStatuses,
@@ -21,46 +31,31 @@ import { loadDeals } from '../src/pipeline/load';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
+const ogCacheDir = path.join(root, '.cache', 'og');
 const dealsPath = path.join(root, 'data', 'deals.json');
 const siteUrl = (
   process.env.SITE_URL ?? 'https://gyuri125.github.io/big-deal-radar/'
 ).replace(/\/?$/, '/');
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
-    const map: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;',
-    };
-    return map[char] ?? char;
-  });
-}
-
 function escapeXml(value: string): string {
   return escapeHtml(value);
 }
 
-function priceLabel(deal: Deal): string {
-  if (deal.type === 'free' || deal.deal_price === 0) return 'Ingyenes';
-  if (deal.deal_price !== null) return formatHuf(deal.deal_price);
-  return 'Ár a forrásban';
-}
-
 function dealTypeLabel(deal: Deal): string {
-  if (deal.type === 'flat') return '★ Prémium ugyanannyi';
-  if (deal.type === 'free') return 'Ingyenes';
-  if (deal.type === 'money') return 'Pénzügy';
-  if (deal.type === 'sale') return 'Akció';
-  return 'Különleges hozzáférés';
+  return dealTypeText(deal.type);
 }
 
-function googleMapsRouteUrl(deal: Deal): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    `${deal.location}, Hungary`
-  )}`;
+async function renderSvgToPng(svg: string, outPath: string): Promise<void> {
+  const hash = crypto.createHash('sha256').update(svg).digest('hex').slice(0, 16);
+  const cachedPath = path.join(ogCacheDir, `${hash}.png`);
+  if (fs.existsSync(cachedPath)) {
+    fs.copyFileSync(cachedPath, outPath);
+    return;
+  }
+  const png = await sharp(Buffer.from(svg)).png().toBuffer();
+  fs.mkdirSync(ogCacheDir, { recursive: true });
+  fs.writeFileSync(cachedPath, png);
+  fs.writeFileSync(outPath, png);
 }
 
 function normalPriceLabel(deal: Deal): string {
@@ -204,57 +199,6 @@ function pageCss(): string {
   `;
 }
 
-function sourceTypeLabel(type: Deal['sources'][number]['type']): string {
-  if (type === 'official') return 'Hivatalos';
-  if (type === 'ticket') return 'Jegy';
-  if (type === 'article') return 'Cikk';
-  return 'Keresés';
-}
-
-function domainOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
-
-function calendarEventsForDeal(
-  deal: Deal,
-  effective: ReturnType<typeof nextOccurrence>
-): IcsEvent[] {
-  if (!effective) return [];
-
-  const events: IcsEvent[] = [
-    {
-      uid: `${deal.id}@big-deal-radar`,
-      start: effective.start,
-      end: effective.end ?? effective.start,
-      summary: deal.title,
-      description: `${deal.deal}${
-        deal.booking_note
-          ? `\n\n${deal.type === 'free' ? 'Tudnivaló' : 'Jegyvásárlás'}: ${deal.booking_note}`
-          : ''
-      }`,
-      location: deal.location,
-      url: deal.source_url,
-    },
-  ];
-
-  if (deal.booking_opens) {
-    const bookingDate = parseISODate(deal.booking_opens);
-    events.push({
-      uid: `${deal.id}-booking@big-deal-radar`,
-      start: bookingDate,
-      end: bookingDate,
-      summary: `Foglalás nyílik: ${deal.title}`,
-      description: deal.booking_note ?? deal.deal,
-    });
-  }
-
-  return events;
-}
-
 function icsForDeal(
   deal: Deal,
   effective: ReturnType<typeof nextOccurrence>,
@@ -276,32 +220,7 @@ function buildDealPage(deal: Deal, related: Deal[] = []): string {
   const ics = effective
     ? `<a class="btn btn-ghost" href="./${encodeURIComponent(deal.id)}.ics">Naptárba (.ics)</a>`
     : '';
-  const googleUrl = effective
-    ? (() => {
-        const start = effective.start;
-        const end = effective.end ?? start;
-        const format = (date: Date): string =>
-          `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(
-            date.getDate()
-          ).padStart(2, '0')}`;
-        const details = [
-          deal.deal,
-          deal.booking_note
-            ? `${deal.type === 'free' ? 'Tudnivaló' : 'Jegyvásárlás'}: ${deal.booking_note}`
-            : '',
-          deal.sources[0]?.url ? `Forrás: ${deal.sources[0].url}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n\n');
-        return `https://calendar.google.com/calendar/render?${new URLSearchParams({
-          action: 'TEMPLATE',
-          text: deal.title,
-          dates: `${format(start)}/${format(addDays(end, 1))}`,
-          details,
-          location: deal.location,
-        }).toString()}`;
-      })()
-    : '';
+  const googleUrl = googleCalendarUrl(deal, effective) ?? '';
   const google = googleUrl
     ? `<a class="btn btn-ghost" href="${escapeHtml(googleUrl)}" target="_blank" rel="noopener">Google Naptárba</a>`
     : '';
@@ -689,9 +608,7 @@ function buildSourcesPage(
         timeStyle: 'short',
       })
     : null;
-  const linkCounts = status
-    ? summarizeLinkStatuses(status.links.map((entry) => entry.status))
-    : null;
+  const linkCounts = status ? summarizeLinkStatuses(status.links) : null;
   const monitorChecked = monitor?.checked_at
     ? new Date(monitor.checked_at).toLocaleString('hu-HU', {
         dateStyle: 'medium',
@@ -741,13 +658,13 @@ function buildSourcesPage(
     .slice()
     .sort((a, b) => {
       return (
-        kindOrder[classifyLinkStatus(a.status)] -
-          kindOrder[classifyLinkStatus(b.status)] ||
+        kindOrder[classifyLinkStatus(a.status, a.error)] -
+          kindOrder[classifyLinkStatus(b.status, b.error)] ||
         a.url.localeCompare(b.url)
       );
     })
     .map((entry) => {
-      const kind = classifyLinkStatus(entry.status);
+      const kind = classifyLinkStatus(entry.status, entry.error);
       const label =
         kind === 'failed'
           ? String(entry.status)
@@ -854,6 +771,8 @@ async function main(): Promise<void> {
 
   const buildNow = new Date();
 
+  const ogJobs: Array<{ svg: string; outPath: string }> = [];
+
   for (const deal of deals) {
     const effective = nextOccurrence(deal);
     const dateLabel = effectiveDateLabel(deal, effective);
@@ -874,11 +793,22 @@ async function main(): Promise<void> {
       fs.writeFileSync(path.join(pageDir, `${deal.id}.ics`), ics, 'utf8');
     }
 
-    const svg = ogSvg(deal, dateLabel);
-    await sharp(Buffer.from(svg))
-      .png()
-      .toFile(path.join(distDir, 'og', `${deal.id}.png`));
+    ogJobs.push({
+      svg: ogSvg(deal, dateLabel),
+      outPath: path.join(distDir, 'og', `${deal.id}.png`),
+    });
   }
+
+  let ogIndex = 0;
+  const ogWorkers = Math.min(6, Math.max(1, ogJobs.length));
+  await Promise.all(
+    Array.from({ length: ogWorkers }, async () => {
+      while (ogIndex < ogJobs.length) {
+        const job = ogJobs[ogIndex++];
+        await renderSvgToPng(job.svg, job.outPath);
+      }
+    })
+  );
 
   const collectionsDir = path.join(distDir, 'gyujtemeny');
   fs.mkdirSync(collectionsDir, { recursive: true });
@@ -926,12 +856,10 @@ async function main(): Promise<void> {
     <text x="80" y="320" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="#f6f1e7" opacity=".7">100+ magyar deal · napi digest · naptár-emlékeztető</text>
     <text x="80" y="520" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" fill="#ffb28f">gyuri125.github.io/big-deal-radar</text>
   </svg>`;
-  await sharp(Buffer.from(siteSvg)).png().toFile(path.join(distDir, 'og-image.png'));
+  await renderSvgToPng(siteSvg, path.join(distDir, 'og-image.png'));
 
   for (const size of [192, 512]) {
-    await sharp(Buffer.from(iconSvg(size)))
-      .png()
-      .toFile(path.join(distDir, `icon-${size}.png`));
+    await renderSvgToPng(iconSvg(size), path.join(distDir, `icon-${size}.png`));
   }
 
   const urls = [

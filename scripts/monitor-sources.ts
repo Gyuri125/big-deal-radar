@@ -19,9 +19,15 @@ interface HashFile {
   sources: Record<string, StoredSource>;
 }
 
+interface ChangedSource extends MonitorSource {
+  similarity?: number;
+  new_years?: string[];
+  new_keywords?: string[];
+}
+
 interface MonitorReport {
   checked_at: string;
-  changed: MonitorSource[];
+  changed: ChangedSource[];
   added: MonitorSource[];
   errors: Array<MonitorSource & { error: string }>;
 }
@@ -63,9 +69,9 @@ function hashText(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function extractWords(html: string): string[] {
-  const text = normalizeHtml(html).toLowerCase();
-  const words = text
+function extractWordsFromNormalized(normalizedText: string): string[] {
+  const words = normalizedText
+    .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .map((word) => word.trim())
     .filter((word) => word.length >= 3);
@@ -83,26 +89,58 @@ function jaccardSimilarity(a: string[], b: string[]): number {
   return intersection / (setA.size + setB.size - intersection);
 }
 
+function diffHighlights(
+  previousWords: string[],
+  currentWords: string[]
+): { newYears: string[]; newKeywords: string[] } {
+  const prevSet = new Set(previousWords);
+  const addedWords = currentWords.filter((word) => !prevSet.has(word));
+  const newYears = addedWords.filter((word) => /^202[6-9]|^203\d$/.test(word));
+  const newKeywords = addedWords
+    .filter(
+      (word) =>
+        !/^\d+$/.test(word) &&
+        word.length >= 4 &&
+        word.length <= 28
+    )
+    .slice(0, 12);
+  return { newYears, newKeywords };
+}
+
 function storedWords(value: string | string[]): string[] {
   return Array.isArray(value) ? value : value.split(/\s+/).filter(Boolean);
 }
 
 async function fetchSource(source: MonitorSource): Promise<string> {
-  const response = await fetch(source.url, {
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml',
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(25_000),
-  });
+  const maxAttempts = 3;
+  let lastError: unknown = null;
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(source.url, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(25_000),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      return normalizeHtml(await response.text());
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+      }
+    }
   }
 
-  return normalizeHtml(await response.text());
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 async function main(): Promise<void> {
@@ -115,48 +153,72 @@ async function main(): Promise<void> {
     checked_at: new Date().toISOString(),
     sources: {},
   };
-  const changed: MonitorSource[] = [];
+  const changed: ChangedSource[] = [];
   const added: MonitorSource[] = [];
   const errors: Array<MonitorSource & { error: string }> = [];
 
-  for (const source of sources) {
-    try {
-      const text = await fetchSource(source);
-      const hash = hashText(text);
-      const words = extractWords(text);
-      const old = previous.sources[source.url];
-      const threshold = source.threshold ?? 0.9;
-      let similarity = 1;
+  let cursor = 0;
+  const concurrency = Math.min(4, Math.max(1, sources.length));
 
-      if (!old) {
-        added.push(source);
-      } else if (old.words && storedWords(old.words).length && words.length) {
-        const previousWords = storedWords(old.words);
-        similarity = jaccardSimilarity(previousWords, words);
-        if (similarity < threshold) {
-          changed.push(source);
-          console.log(
-            `  ${source.label}: hasonlóság ${Math.round(similarity * 100)}% (küszöb ${Math.round(threshold * 100)}%)`
-          );
+  async function worker(): Promise<void> {
+    while (cursor < sources.length) {
+      const source = sources[cursor++];
+      try {
+        const text = await fetchSource(source);
+        const hash = hashText(text);
+        const words = extractWordsFromNormalized(text);
+        const old = previous.sources[source.url];
+        const threshold = source.threshold ?? 0.9;
+
+        if (!old) {
+          added.push(source);
+        } else if (old.words && storedWords(old.words).length && words.length) {
+          const previousWords = storedWords(old.words);
+          const similarity = jaccardSimilarity(previousWords, words);
+          if (similarity < threshold) {
+            const { newYears, newKeywords } = diffHighlights(previousWords, words);
+            changed.push({
+              ...source,
+              similarity: Math.round(similarity * 100) / 100,
+              ...(newYears.length > 0 ? { new_years: newYears } : {}),
+              ...(newKeywords.length > 0 ? { new_keywords: newKeywords } : {}),
+            });
+            console.log(
+              `  ${source.label}: hasonlóság ${Math.round(similarity * 100)}% (küszöb ${Math.round(threshold * 100)}%)${
+                newYears.length > 0 ? ` · új évszám: ${newYears.join(', ')}` : ''
+              }`
+            );
+          }
         }
-      }
 
-      next.sources[source.url] = {
-        ...source,
-        hash,
-        words: words.join(' '),
-        checked_at: next.checked_at,
-      };
-    } catch (error) {
-      errors.push({
-        ...source,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      if (previous.sources[source.url]) {
-        next.sources[source.url] = previous.sources[source.url];
+        next.sources[source.url] = {
+          ...source,
+          hash,
+          words: words.join(' '),
+          checked_at: next.checked_at,
+        };
+      } catch (error) {
+        errors.push({
+          ...source,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        if (previous.sources[source.url]) {
+          next.sources[source.url] = previous.sources[source.url];
+        }
       }
     }
   }
+
+  await Promise.all(Array.from({ length: concurrency }, worker));
+
+  // Determinisztikus kulcssorrend a forráslista sorrendjében.
+  const orderedSources: Record<string, StoredSource> = {};
+  for (const source of sources) {
+    if (next.sources[source.url]) {
+      orderedSources[source.url] = next.sources[source.url];
+    }
+  }
+  next.sources = orderedSources;
 
   const report: MonitorReport = {
     checked_at: next.checked_at,

@@ -1,5 +1,17 @@
 import './style.css';
 import dealsData from '../../data/deals.json';
+import {
+  bookingNoteLabel,
+  CATEGORY_LABELS,
+  dealTypeLabel,
+  domainOf,
+  escapeHtml,
+  googleCalendarUrl as buildGoogleCalendarUrl,
+  googleMapsRouteUrl,
+  safeExternalHref,
+  sourceTypeLabel,
+  TYPE_LABELS,
+} from '../shared/deal-helpers';
 import type { Deal, DealCategory, DealType } from '../types';
 import {
   addDays,
@@ -17,9 +29,22 @@ import {
 } from '../utils/dates';
 import { buildVCalendar, type IcsEvent } from '../utils/ics';
 import {
+  highlightMatch,
+  interpretQuery,
+  matchesSearchText,
+  type BudgetFilter,
+  type QueryIntent,
+  type TimeFilter,
+} from './search';
+import {
+  decodeWatchlistParam,
+  encodeWatchlistParam,
   loadWatchlist,
+  mergeWatchlists,
+  parseWatchlistJson,
   priorityLabel,
   saveWatchlist,
+  serializeWatchlist,
   watchCount,
   type Priority,
   type Watchlist,
@@ -29,15 +54,6 @@ type StatusKind = 'live' | 'upcoming' | 'past' | 'continuous' | 'unknown';
 type SortMode = 'next' | 'value' | 'title';
 type Theme = 'light' | 'dark';
 type Focus = 'all' | 'mozi' | 'gasztro' | 'program' | 'unnep' | 'free';
-type TimeFilter =
-  | 'all'
-  | 'today'
-  | 'weekend'
-  | 'saturday'
-  | 'sunday'
-  | 'next7'
-  | 'ending';
-type BudgetFilter = 'all' | 'free' | 'under5' | 'under10' | 'over10';
 type ViewMode = 'list' | 'calendar';
 
 interface EnrichedDeal extends Deal {
@@ -57,28 +73,8 @@ interface StatusData {
 }
 
 const deals = dealsData as unknown as Deal[];
+const validDealIds = new Set(deals.map((deal) => deal.id));
 const now = new Date();
-
-const TYPE_LABELS: Record<DealType, string> = {
-  flat: '★ Prémium ugyanannyi',
-  free: 'Ingyenes',
-  sale: 'Akció',
-  money: 'Pénzügy',
-  access: 'Különleges hozzáférés',
-};
-
-const CATEGORY_LABELS: Record<DealCategory, string> = {
-  mozi: 'Mozi',
-  kultura: 'Kultúra',
-  muzeum: 'Múzeum',
-  gasztro: 'Gasztronómia',
-  utazas: 'Utazás',
-  vasarlas: 'Vásárlás',
-  penzugy: 'Pénzügy',
-  egeszseg: 'Egészség',
-  csalad: 'Család',
-  egyeb: 'Egyéb',
-};
 
 const FOCUS_FILTERS: Array<{ value: Focus; label: string }> = [
   { value: 'all', label: 'Mind' },
@@ -234,6 +230,26 @@ if (initialSort && ['next', 'value', 'title'].includes(initialSort)) {
 if (initialParams.get('watchlist') === '1') state.watchlistOnly = true;
 if (initialParams.get('view') === 'calendar') state.view = 'calendar';
 
+let sharedImportNotice: string | null = null;
+const initialSharedList = initialParams.get('list');
+if (initialSharedList) {
+  const incoming = decodeWatchlistParam(initialSharedList, validDealIds, now);
+  const incomingCount = watchCount(incoming);
+  if (incomingCount > 0) {
+    const { merged, added, updated } = mergeWatchlists(watchlist, incoming);
+    watchlist = merged;
+    saveWatchlist(watchlist);
+    state.watchlistOnly = true;
+    if (added > 0 || updated > 0) {
+      sharedImportNotice = `Megosztott lista betöltve (+${added} új deal${
+        updated > 0 ? `, ${updated} prioritás frissítve` : ''
+      }).`;
+    } else {
+      sharedImportNotice = 'A megosztott lista összes dealje már a saját listádban van.';
+    }
+  }
+}
+
 function isWatched(id: string): boolean {
   return Boolean(watchlist[id]);
 }
@@ -344,100 +360,8 @@ function enrich(deal: Deal): EnrichedDeal {
 
 const enriched = deals.map(enrich);
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
-    const map: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;',
-    };
-    return map[char] ?? char;
-  });
-}
-
-function safeExternalHref(value: string | null | undefined): string {
-  if (!value) return '#';
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? value : '#';
-  } catch {
-    return '#';
-  }
-}
-
-const SEARCH_SYNONYMS: Record<string, string[]> = {
-  mozi: ['film', 'cinema', 'art mozi'],
-  film: ['mozi', 'cinema'],
-  ingyen: ['ingyenes', 'free', 'díjmentes'],
-  ingyenes: ['ingyen', 'free', 'díjmentes'],
-  randi: ['színház', 'étterem', 'kávé', 'koncert'],
-  szulinap: ['szuletesnap', 'ajandek', 'furdo', 'etterem'],
-  szuletesnap: ['szulinap', 'ajandek', 'furdo', 'etterem'],
-  evfordulo: ['randi', 'etterem', 'szinhaz', 'program'],
-  gyerek: ['család', 'családi', 'gyerek'],
-  csalad: ['gyerek', 'családi'],
-  etel: ['gasztro', 'étterem', 'kávé', 'bor', 'fagylalt'],
-  program: ['fesztivál', 'koncert', 'kiállítás', 'színház'],
-  fesztival: ['program', 'koncert'],
-  utazas: ['repülő', 'szálloda', 'balaton', 'vonat'],
-  nyaralas: ['balaton', 'szálloda', 'utazás'],
-  penz: ['pénzügy', 'támogatás', 'adó', 'bank'],
-  konyv: ['könyv', 'könyvfesztivál', 'könyvhét'],
-  bor: ['borfesztivál', 'kóstoló', 'pincészet'],
-};
-
-function normalizeSearch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function highlightMatch(value: string, query: string): string {
-  const escaped = escapeHtml(value);
-  const tokens = query
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length >= 2);
-  if (tokens.length === 0) return escaped;
-
-  const pattern = tokens.map(escapeRegExp).join('|');
-  return escaped.replace(
-    new RegExp(`(${pattern})`, 'gi'),
-    '<mark>$1</mark>'
-  );
-}
-
 function typeLabel(type: DealType): string {
-  return TYPE_LABELS[type];
-}
-
-function bookingNoteLabel(deal: Deal): string {
-  return deal.type === 'free' ? 'Tudnivaló' : 'Jegyvásárlás';
-}
-
-function sourceTypeLabel(type: Deal['sources'][number]['type']): string {
-  if (type === 'official') return 'Hivatalos';
-  if (type === 'ticket') return 'Jegy';
-  if (type === 'article') return 'Cikk';
-  return 'Keresés';
-}
-
-function domainOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
+  return dealTypeLabel(type);
 }
 
 function sourcesMarkup(deal: EnrichedDeal): string {
@@ -509,35 +433,8 @@ function daysUntilEnd(deal: EnrichedDeal): number | null {
   return end ? diffDays(now, end) : null;
 }
 
-function googleMapsRouteUrl(deal: Deal): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    `${deal.location}, Hungary`
-  )}`;
-}
-
 function googleCalendarUrl(deal: EnrichedDeal): string | null {
-  if (!deal.effective) return null;
-  const start = deal.effective.start;
-  const end = deal.effective.end ?? start;
-  const format = (date: Date): string =>
-    `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(
-      date.getDate()
-    ).padStart(2, '0')}`;
-  const details = [
-    deal.deal,
-    deal.booking_note ? `${bookingNoteLabel(deal)}: ${deal.booking_note}` : '',
-    deal.sources[0]?.url ? `Forrás: ${deal.sources[0].url}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n');
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: deal.title,
-    dates: `${format(start)}/${format(addDays(end, 1))}`,
-    details,
-    location: deal.location,
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  return buildGoogleCalendarUrl(deal, deal.effective);
 }
 
 function cardMarkup(deal: EnrichedDeal): string {
@@ -672,231 +569,6 @@ function matchesBudgetFilter(deal: EnrichedDeal, filter: BudgetFilter): boolean 
     return price !== null && price > 10000;
   }
   return true;
-}
-
-interface QueryIntent {
-  text: string;
-  categories: DealCategory[];
-  type: DealType | null;
-  time: TimeFilter | null;
-  budget: BudgetFilter | null;
-  maxPrice: number | null;
-  minPrice: number | null;
-  programOnly: boolean;
-  unnepOnly: boolean;
-  year: number | null;
-  labels: string[];
-}
-
-function parsePriceAmount(numberText: string, unit: string): number {
-  const base = Number(numberText.replace(/\s/g, ''));
-  return unit === 'ezer' ? base * 1000 : base;
-}
-
-function interpretQuery(raw: string): QueryIntent {
-  let text = normalizeSearch(raw);
-  const intent: QueryIntent = {
-    text: '',
-    categories: [],
-    type: null,
-    time: null,
-    budget: null,
-    maxPrice: null,
-    minPrice: null,
-    programOnly: false,
-    unnepOnly: false,
-    year: null,
-    labels: [],
-  };
-
-  if (!text) return intent;
-
-  const addLabel = (label: string): void => {
-    if (!intent.labels.includes(label)) intent.labels.push(label);
-  };
-  const remove = (value: string | RegExp): void => {
-    text = text.replace(value, ' ').replace(/\s+/g, ' ').trim();
-  };
-
-  const under = text.match(/(\d[\d\s]*)\s*(ezer|ft|forint)\s*alatt/);
-  if (under) {
-    const amount = parsePriceAmount(under[1], under[2]);
-    intent.maxPrice = amount;
-    if (amount <= 5000) intent.budget = 'under5';
-    else if (amount <= 10000) intent.budget = 'under10';
-    addLabel(`${formatHuf(amount)} alatt`);
-    remove(under[0]);
-  }
-
-  const over = text.match(/(\d[\d\s]*)\s*(ezer|ft|forint)\s*felett/);
-  if (over) {
-    const amount = parsePriceAmount(over[1], over[2]);
-    intent.minPrice = amount;
-    if (amount >= 10000) intent.budget = 'over10';
-    addLabel(`${formatHuf(amount)} felett`);
-    remove(over[0]);
-  }
-
-  if (/\bingyenes\b|\bingyen\b|\bfree\b/.test(text)) {
-    intent.budget = 'free';
-    addLabel('Ingyenes');
-    remove(/\bingyenes\b|\bingyen\b|\bfree\b/g);
-  }
-
-  if (/\bolcso\b/.test(text)) {
-    intent.maxPrice = 10000;
-    intent.budget = 'under10';
-    addLabel('10 000 Ft alatt');
-    remove(/\bolcso\b/g);
-  }
-
-  const categoryRules: Array<{
-    pattern: RegExp;
-    category: DealCategory;
-    label: string;
-  }> = [
-    { pattern: /\bmozi\b|\bfilm\b/, category: 'mozi', label: 'Mozi' },
-    { pattern: /\bmuzeum\b/, category: 'muzeum', label: 'Múzeum' },
-    {
-      pattern: /\bgasztro\b|\bgasztronomia\b|\betterem\b|\bkave\b/,
-      category: 'gasztro',
-      label: 'Gasztro',
-    },
-    {
-      pattern: /\butazas\b|\bnyaralas\b|\bnyaral\b/,
-      category: 'utazas',
-      label: 'Utazás',
-    },
-    {
-      pattern: /\bvasarlas\b|\bshopping\b/,
-      category: 'vasarlas',
-      label: 'Vásárlás',
-    },
-    {
-      pattern: /\bpenzugy\b|\btamogatas\b|\bado\b/,
-      category: 'penzugy',
-      label: 'Pénzügy',
-    },
-    {
-      pattern: /\begeszseg\b|\begeszseges\b/,
-      category: 'egeszseg',
-      label: 'Egészség',
-    },
-    {
-      pattern: /\bcsaladi\b|\bgyerek\b|\bgyerekek\b/,
-      category: 'csalad',
-      label: 'Család',
-    },
-    { pattern: /\bkultura\b/, category: 'kultura', label: 'Kultúra' },
-  ];
-
-  for (const rule of categoryRules) {
-    if (rule.pattern.test(text)) {
-      if (!intent.categories.includes(rule.category)) {
-        intent.categories.push(rule.category);
-      }
-      addLabel(rule.label);
-      remove(rule.pattern);
-    }
-  }
-
-  if (/\bszinhaz\b/.test(text)) addLabel('Színház');
-  if (/\bbor\b|\bborfesztival\b/.test(text)) addLabel('Bor');
-  if (/\bfesztival\b|\bborfesztival\b/.test(text)) addLabel('Fesztivál');
-  if (/\brandi\b/.test(text)) addLabel('Randi');
-  if (/\bszulinap\b|\bszuletesnap\b|\bevfordulo\b/.test(text)) {
-    addLabel('Szülinap / évforduló');
-  }
-  if (/\bkaracsony\b/.test(text)) addLabel('Karácsony');
-
-  if (/\bprogram\b|\bprogramok\b/.test(text)) {
-    intent.programOnly = true;
-    addLabel('Programok');
-    remove(/\bprogram\b|\bprogramok\b/g);
-  }
-
-  if (/\bunnep\b|\bunnepi\b/.test(text)) {
-    intent.unnepOnly = true;
-    addLabel('Ünnepek');
-    remove(/\bunnep\b|\bunnepi\b/g);
-  }
-
-  if (/\bpremium\b/.test(text)) {
-    intent.type = 'flat';
-    addLabel('Prémium');
-    remove(/\bpremium\b/g);
-  }
-  if (/\bakcio\b|\blearazas\b/.test(text)) {
-    intent.type = 'sale';
-    addLabel('Akció');
-    remove(/\bakcio\b|\blearazas\b/g);
-  }
-  if (/\bhozzaferes\b/.test(text)) {
-    intent.type = 'access';
-    addLabel('Hozzáférés');
-    remove(/\bhozzaferes\b/g);
-  }
-
-  if (/\bvasarnap\b/.test(text)) {
-    intent.time = 'sunday';
-    addLabel('Vasárnap');
-    remove(/\bvasarnap\b/g);
-  } else if (/\bszombat\b|\bszombaton\b/.test(text)) {
-    intent.time = 'saturday';
-    addLabel('Szombat');
-    remove(/\bszombat\b|\bszombaton\b/g);
-  } else if (/\bhetvege\b|\bhetvegen\b|\bhetvegere\b/.test(text)) {
-    intent.time = 'weekend';
-    addLabel('Hétvége');
-    remove(/\bhetvege\b|\bhetvegen\b|\bhetvegere\b/g);
-  } else if (/\bma\b/.test(text)) {
-    intent.time = 'today';
-    addLabel('Ma');
-    remove(/\bma\b/g);
-  } else if (/\b7\s*nap\b|\bhet\s*nap\b/.test(text)) {
-    intent.time = 'next7';
-    addLabel('7 nap');
-    remove(/\b7\s*nap\b|\bhet\s*nap\b/g);
-  } else if (/\bhamarosan\b|\bzarul\b|\blejar\b/.test(text)) {
-    intent.time = 'ending';
-    addLabel('Hamarosan zárul');
-    remove(/\bhamarosan\b|\bzarul\b|\blejar\b/g);
-  }
-
-  const yearMatch = text.match(/\b(20\d{2})\b/);
-  if (yearMatch) {
-    intent.year = Number(yearMatch[1]);
-    addLabel(yearMatch[1]);
-    remove(yearMatch[0]);
-  }
-
-  intent.text = text.replace(/\s+/g, ' ').trim();
-  return intent;
-}
-
-function matchesSearchText(deal: EnrichedDeal, rawText: string): boolean {
-  const query = normalizeSearch(rawText);
-  if (!query) return true;
-
-  const haystack = normalizeSearch(
-    [
-      deal.title,
-      deal.deal,
-      deal.timing,
-      deal.location,
-      deal.dateLabel,
-      ...deal.tags,
-    ].join(' ')
-  );
-  const tokens = query.split(' ').filter(Boolean);
-
-  return tokens.every((token) => {
-    if (haystack.includes(token)) return true;
-    const synonyms = SEARCH_SYNONYMS[token] ?? [];
-    return synonyms.some((synonym) =>
-      haystack.includes(normalizeSearch(synonym))
-    );
-  });
 }
 
 function matchesQueryIntent(deal: EnrichedDeal, intent: QueryIntent): boolean {
@@ -1109,6 +781,7 @@ function syncUrl(): void {
   setOrDelete('sort', state.sort, state.sort !== 'next');
   setOrDelete('watchlist', '1', state.watchlistOnly);
   setOrDelete('view', 'calendar', state.view === 'calendar');
+  url.searchParams.delete('list');
 
   history.replaceState(null, '', url);
 }
@@ -1649,15 +1322,28 @@ function renderResults(): void {
         'Még nincs követett deal. Kattints a kártyákon a ☆ ikonra, és itt gyűjtheted őket.'
       );
 
-    if (filtered.some((deal) => deal.effective)) {
-      results.innerHTML += `
-        <div class="watchlist-actions">
-          <button class="btn btn-solid" data-action="ics-all" type="button">
-            ★ Saját lista naptárba
-          </button>
-        </div>
-      `;
-    }
+    const hasItems = watchCount(watchlist) > 0;
+    const hasDated = filtered.some((deal) => deal.effective);
+    results.innerHTML += `
+      <div class="watchlist-actions">
+        ${
+          hasDated
+            ? '<button class="btn btn-solid" data-action="ics-all" type="button">★ Saját lista naptárba</button>'
+            : ''
+        }
+        ${
+          hasItems
+            ? '<button class="btn btn-ghost" data-action="share-watchlist" type="button">Lista megosztása linkkel</button>'
+            : ''
+        }
+        ${
+          hasItems
+            ? '<button class="btn btn-ghost" data-action="export-watchlist" type="button">Mentés (JSON)</button>'
+            : ''
+        }
+        <button class="btn btn-ghost" data-action="import-watchlist" type="button">Betöltés (JSON)</button>
+      </div>
+    `;
     return;
   }
 
@@ -1750,7 +1436,7 @@ function renderResults(): void {
       : '',
     sectionMarkup(
       'Teljes kínálat',
-      'Minden deal, ami a radarom van.',
+      'Minden deal, ami a radaron van.',
       all
     ),
   ].join('');
@@ -2351,8 +2037,12 @@ function calendarEventsForDeal(
   return events;
 }
 
-function downloadBlob(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+function downloadBlob(
+  content: string,
+  filename: string,
+  mimeType = 'text/calendar;charset=utf-8'
+): void {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -2361,6 +2051,72 @@ function downloadBlob(content: string, filename: string): void {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+function shareWatchlistUrl(): void {
+  const encoded = encodeWatchlistParam(watchlist);
+  if (!encoded) {
+    showToast('A saját listád üres – jelölj meg legalább egy dealet.');
+    return;
+  }
+
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('watchlist', '1');
+  url.searchParams.set('list', encoded);
+
+  void copyText(url.toString()).then((copied) => {
+    showToast(
+      copied
+        ? 'Megosztható lista-link másolva a vágólapra.'
+        : 'Nem sikerült a vágólapra másolni a lista-linket.'
+    );
+  });
+}
+
+function exportWatchlistFile(): void {
+  if (watchCount(watchlist) === 0) {
+    showToast('A saját listád üres – nincs mit menteni.');
+    return;
+  }
+  downloadBlob(
+    `${serializeWatchlist(watchlist)}\n`,
+    'big-deal-radar-sajat-lista.json',
+    'application/json;charset=utf-8'
+  );
+  showToast('Saját lista elmentve JSON fájlba.');
+}
+
+function importWatchlistFile(): void {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json,.json';
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    void file.text().then((raw) => {
+      const incoming = parseWatchlistJson(raw, validDealIds, new Date());
+      if (!incoming || watchCount(incoming) === 0) {
+        showToast('Érvénytelen vagy üres lista-fájl.');
+        return;
+      }
+      const { merged, added, updated } = mergeWatchlists(watchlist, incoming);
+      watchlist = merged;
+      saveWatchlist(watchlist);
+      updateWatchCount();
+      renderResults();
+      renderDailyDeal();
+      showToast(
+        added > 0 || updated > 0
+          ? `Lista betöltve (+${added} új deal${
+              updated > 0 ? `, ${updated} prioritás frissítve` : ''
+            }).`
+          : 'A fájlban lévő dealek már szerepeltek a saját listádban.'
+      );
+    });
+  });
+  input.click();
 }
 
 function downloadIcs(id: string): void {
@@ -2711,6 +2467,21 @@ function handleAction(action: string, target: HTMLElement): void {
     return;
   }
 
+  if (action === 'share-watchlist') {
+    shareWatchlistUrl();
+    return;
+  }
+
+  if (action === 'export-watchlist') {
+    exportWatchlistFile();
+    return;
+  }
+
+  if (action === 'import-watchlist') {
+    importWatchlistFile();
+    return;
+  }
+
   const card = target.closest<HTMLElement>('.deal-card');
   const dealId = card?.dataset.id ?? target.dataset.id;
   if (!dealId) return;
@@ -2944,6 +2715,9 @@ async function init(): Promise<void> {
   updateStatusBanner();
   renderDebug();
   openDealFromQuery();
+  if (sharedImportNotice) {
+    showToast(sharedImportNotice);
+  }
 }
 
 void init();

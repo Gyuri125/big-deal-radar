@@ -124,6 +124,22 @@ function commitAndPush(): void {
       stdio: 'inherit',
       cwd: process.cwd(),
     });
+    try {
+      execSync('git pull --rebase --autostash origin main', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+      });
+    } catch (rebaseError) {
+      try {
+        execSync('git rebase --abort', {
+          stdio: 'ignore',
+          cwd: process.cwd(),
+        });
+      } catch {
+        // Nem volt aktív rebase állapot.
+      }
+      throw rebaseError;
+    }
     execSync('git push', { stdio: 'inherit', cwd: process.cwd() });
   } catch (error) {
     throw new Error(

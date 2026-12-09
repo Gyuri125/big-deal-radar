@@ -83,6 +83,14 @@ function alarmLines(summary: string, alarms: readonly string[]): string[] {
   ]);
 }
 
+/**
+ * RFC 5545 URI mező tisztítása: sortörések és vezérlőkarakterek eltávolítása
+ * a vesszők/pontosvesszők felesleges backslash-escape-elése nélkül.
+ */
+export function sanitizeIcsUri(value: string): string {
+  return value.replace(/[\r\n]+/g, '').trim();
+}
+
 export function buildIcsEventLines(
   event: IcsEvent,
   now = new Date()
@@ -104,7 +112,7 @@ export function buildIcsEventLines(
     lines.push(`LOCATION:${escapeIcs(event.location)}`);
   }
   if (event.url) {
-    lines.push(`URL:${escapeIcs(event.url)}`);
+    lines.push(`URL:${sanitizeIcsUri(event.url)}`);
   }
 
   lines.push(...alarmLines(event.summary, event.alarms ?? DEFAULT_ALARMS));

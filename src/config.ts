@@ -48,5 +48,5 @@ export function isTelegramConfigured(config = getConfig()): boolean {
 }
 
 export function getSiteUrl(config = getConfig()): string {
-  return config.SITE_URL ?? 'https://example.github.io/big-deal-radar/';
+  return config.SITE_URL ?? 'https://gyuri125.github.io/big-deal-radar/';
 }

@@ -569,8 +569,9 @@ Ezek böngészőből jellemzően elérhetők; a fontosabb dealekhez alternatív,
 | `npm run check:secrets` | Titokszivárgás keresése |
 | `npm run check:links` | Linkellenőrzés + `data/link-status.json` |
 | `npm run check:live` | Élő oldal smoke test |
-| `npm run monitor:sources` | 15 hivatalos forrás figyelése |
+| `npm run monitor:sources` | 15 hivatalos forrás figyelése (retry + párhuzamos futás + diff-kiemelés) |
 | `npm run monitor:issue` | GitHub Issue szöveg a változásokból |
+| `npm run audit:stale` | Adategészség és frissességi audit (lejárt / 2026-os / hiányzó ár / foglalásnyílás) |
 
 ---
 
@@ -589,7 +590,8 @@ Ezek böngészőből jellemzően elérhetők; a fontosabb dealekhez alternatív,
 - A botblokkolt oldalakat a checker nem tudja tartalom szintjén ellenőrizni.
 - A forrásfigyelés szöveghasonlóságon alapul; nagy dinamikus oldalaknál a küszöb hangolható.
 - A `status.json` `booking` száma nem a booking URL-ek száma.
-- A statikus deal-/gyűjteményoldalak a **rendszer** sötét beállítását követik; a kézi téma csak a SPA-n marad meg.
+- A **Saját lista** exportálható/importálható JSON fájlba, és egy kattintással megosztható URL-linkkel (`?watchlist=1&list=...`), backend nélkül.
+- A statikus deal-/gyűjtemény-/forrásoldalak a mentett `localStorage` témát követik (rendszerbeállítás fallbackkel).
 - A dátum nélküli dealek egy része folyamatos jellegű, ezért nem kerül a naptárba.
 
 ---

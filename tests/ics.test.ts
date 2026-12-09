@@ -5,6 +5,7 @@ import {
   escapeIcs,
   foldIcsLine,
   icsDate,
+  sanitizeIcsUri,
 } from '../src/utils/ics';
 
 const encoder = new TextEncoder();
@@ -56,7 +57,7 @@ describe('ICS naptár', () => {
     expect(lines).toContain('DTEND;VALUE=DATE:20261123');
   });
 
-  it('négy emlékeztetőt és escape-elt URL-t tesz a naptárba', () => {
+  it('négy emlékeztetőt és RFC 5545 szerinti URL-t tesz a naptárba', () => {
     const content = buildVCalendar(
       [
         {
@@ -71,9 +72,15 @@ describe('ICS naptár', () => {
     );
 
     expect(content.match(/BEGIN:VALARM/g)).toHaveLength(4);
-    expect(content).toContain('URL:https://example.com/a\\,b\\;c');
+    expect(content).toContain('URL:https://example.com/a,b;c');
     expect(content).toContain('DESCRIPTION:Leírás\\, pontosvessző\\; és backslash \\\\');
     expect(content.endsWith('\r\n')).toBe(true);
+  });
+
+  it('eltávolítja a sortöréseket az URI mezőből', () => {
+    expect(sanitizeIcsUri(' https://example.com/a,b;c\r\nX-BAD:1 ')).toBe(
+      'https://example.com/a,b;cX-BAD:1'
+    );
   });
 
   it('a dátum helyi naptári napot használ', () => {
