@@ -13,6 +13,9 @@ describe('link státusz osztályozás', () => {
     expect(classifyLinkStatus(521)).toBe('blocked');
     expect(classifyLinkStatus(404)).toBe('failed');
     expect(classifyLinkStatus(500)).toBe('failed');
+    expect(classifyLinkStatus(502)).toBe('unreachable');
+    expect(classifyLinkStatus(503)).toBe('unreachable');
+    expect(classifyLinkStatus(504)).toBe('unreachable');
     expect(classifyLinkStatus('ERR')).toBe('unreachable');
   });
 

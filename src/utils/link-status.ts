@@ -9,6 +9,13 @@ export const BLOCKED_LINK_STATUSES = new Set<number>([
 ]);
 
 /**
+ * Átmeneti gateway / karbantartási / túlterhelési HTTP státuszkódok.
+ * A linkellenőrző újrapróbálja ezeket, és tartós fennálláskor `unreachable`
+ * kategóriába sorolja őket, hogy ne okozzanak fals CI-riasztást.
+ */
+export const TRANSIENT_HTTP_STATUSES = new Set<number>([502, 503, 504]);
+
+/**
  * Tartós DNS-hibák: a domain nem oldható fel (valószínűleg megszűnt vagy elírt).
  */
 const PERMANENT_NETWORK_ERROR_RE = /\b(ENOTFOUND|EAI_NONAME|ERR_NAME_NOT_RESOLVED)\b/i;
@@ -24,6 +31,7 @@ export function classifyLinkStatus(
     return 'unreachable';
   }
   if (BLOCKED_LINK_STATUSES.has(status)) return 'blocked';
+  if (TRANSIENT_HTTP_STATUSES.has(status)) return 'unreachable';
   if (status >= 400) return 'failed';
   return 'ok';
 }

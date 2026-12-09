@@ -669,7 +669,9 @@ function buildSourcesPage(
         kind === 'failed'
           ? String(entry.status)
           : kind === 'unreachable'
-            ? 'Elérhetetlen'
+            ? typeof entry.status === 'number'
+              ? `${entry.status} elérhetetlen`
+              : 'Elérhetetlen'
             : kind === 'blocked'
               ? `${entry.status} botblokk`
               : String(entry.status);

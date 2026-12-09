@@ -4,6 +4,7 @@ import type { Deal, DealSource } from '../src/types';
 import {
   classifyLinkStatus,
   summarizeLinkStatuses,
+  TRANSIENT_HTTP_STATUSES,
 } from '../src/utils/link-status';
 
 interface LinkCheck {
@@ -76,6 +77,15 @@ async function checkOne(url: string, dealTitles: string[]): Promise<LinkCheck> {
           Accept: 'text/html,application/xhtml+xml',
         },
       });
+
+      if (
+        TRANSIENT_HTTP_STATUSES.has(response.status) &&
+        attempt < maxAttempts
+      ) {
+        // Átmeneti 502/503/504 szerverhiba esetén növekvő várakozással újrapróbáljuk.
+        await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+        continue;
+      }
 
       return {
         url,
@@ -189,8 +199,10 @@ async function main(): Promise<void> {
     for (const result of unreachable.sort((a, b) =>
       a.url.localeCompare(b.url)
     )) {
+      const prefix =
+        typeof result.status === 'number' ? `[${result.status}] ` : '';
       console.log(
-        `- ${result.url}${result.error ? ` – ${result.error}` : ''}\n  Deale(k): ${result.deals.join(', ')}`
+        `- ${prefix}${result.url}${result.error ? ` – ${result.error}` : ''}\n  Deale(k): ${result.deals.join(', ')}`
       );
     }
   }
