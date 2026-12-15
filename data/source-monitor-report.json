@@ -1,6 +1,46 @@
 {
-  "checked_at": "2026-12-07T21:27:16.448Z",
-  "changed": [],
+  "checked_at": "2026-12-15T04:32:42.079Z",
+  "changed": [
+    {
+      "label": "SZIGET",
+      "url": "https://szigetfestival.com/en/",
+      "threshold": 0.85,
+      "similarity": 0.82,
+      "new_keywords": [
+        "login",
+        "make",
+        "world",
+        "bigger",
+        "secure",
+        "passes",
+        "voucher",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday"
+      ]
+    },
+    {
+      "label": "Budapest Borfesztivál",
+      "url": "https://aborfesztival.hu/",
+      "similarity": 0.88,
+      "new_keywords": [
+        "árul",
+        "érem",
+        "borról",
+        "hogyan",
+        "segíthet",
+        "borválasztásban",
+        "elindult",
+        "borversenyre",
+        "számos",
+        "közönsége",
+        "számára",
+        "érdekes"
+      ]
+    }
+  ],
   "added": [],
   "errors": [
     {
