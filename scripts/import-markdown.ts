@@ -15,6 +15,9 @@ import {
   validateDeals,
   validateInputKeys,
 } from '../src/pipeline/schemas';
+import { createLogger } from '../src/utils/logger';
+
+const log = createLogger('import');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -387,12 +390,9 @@ function main() {
     d.tags.includes('unnep')
   ).length;
 
-  console.log(`✅ ${outputDeals.length} deal beolvasva.`);
-  console.log(
-    `   Ebből dátumos: ${dated}, ellenőrzött: ${verified}, forrással: ${sourced}`
+  log.info(
+    `✅ ${outputDeals.length} deal beolvasva (dátumos: ${dated}, ellenőrzött: ${verified}, forrással: ${sourced}, program: ${programs}, ünnepi: ${celebrations}) → ${path.relative(root, outputPath)}`
   );
-  console.log(`   Program: ${programs}, ünnepi/évfordulós: ${celebrations}`);
-  console.log(`   Kimenet: ${path.relative(root, outputPath)}`);
 }
 
 main();

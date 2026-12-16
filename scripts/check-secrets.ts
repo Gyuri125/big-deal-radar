@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { createLogger } from '../src/utils/logger';
+
+const log = createLogger('secrets');
 
 const ROOT = process.cwd();
 const IGNORED_DIRS = new Set([
@@ -129,7 +132,7 @@ function main(): void {
   }
 
   if (findings.length > 0) {
-    console.error('\n❌ Titokszivárgás-gyanú:\n');
+    log.error(`❌ Titokszivárgás-gyanú (${findings.length} találat).`);
     for (const finding of [...new Set(findings)]) {
       console.error(`  - ${finding}`);
     }
@@ -140,7 +143,7 @@ function main(): void {
     return;
   }
 
-  console.log(`✅ Nem találtam titkot ${files.length} fájlban.`);
+  log.info(`✅ Nem találtam titkot ${files.length} fájlban.`);
 }
 
 main();

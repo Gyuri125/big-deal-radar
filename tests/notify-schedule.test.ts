@@ -59,6 +59,14 @@ describe('digest küldési döntés', () => {
     expect(decision.slot).toBe('2026-01-15Tmorning');
   });
 
+  it('hajnalban (06:00 előtt) csendben marad csúszott cron esetén is', () => {
+    const now = new Date('2026-12-16T02:51:00Z'); // 03:51 Budapest
+    const decision = decideNotification({ digest: digest(), now });
+
+    expect(decision.notify).toBe(false);
+    expect(decision.reason).toContain('csendes');
+  });
+
   it('ugyanabban a reggeli slotban nem küld újra', () => {
     const now = new Date('2026-01-15T07:30:00Z');
     const decision = decideNotification({

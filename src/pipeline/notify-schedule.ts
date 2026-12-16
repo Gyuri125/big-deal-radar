@@ -113,6 +113,15 @@ export function decideNotification(params: {
     };
   }
 
+  if (hour < 6) {
+    return {
+      notify: false,
+      kind: 'morning',
+      slot: morningSlot,
+      reason: 'éjszakai csendes időszak (06:00 előtt)',
+    };
+  }
+
   if (hour < 10) {
     if (sentToday) {
       return {

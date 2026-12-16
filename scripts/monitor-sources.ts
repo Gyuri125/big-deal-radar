@@ -1,6 +1,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  BLOCKED_LINK_STATUSES,
+  TRANSIENT_HTTP_STATUSES,
+} from '../src/utils/link-status';
+import { createLogger } from '../src/utils/logger';
+import {
+  formatStepSummaryMarkdown,
+  recordRunHistory,
+  writeStepSummary,
+} from '../src/utils/run-history';
+
+const log = createLogger('monitor');
 
 interface MonitorSource {
   label: string;
@@ -25,11 +37,26 @@ interface ChangedSource extends MonitorSource {
   new_keywords?: string[];
 }
 
+interface BlockedSource extends MonitorSource {
+  status: number;
+}
+
 interface MonitorReport {
   checked_at: string;
   changed: ChangedSource[];
   added: MonitorSource[];
+  blocked: BlockedSource[];
   errors: Array<MonitorSource & { error: string }>;
+}
+
+class MonitorHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'MonitorHttpError';
+    this.status = status;
+  }
 }
 
 const root = process.cwd();
@@ -128,11 +155,23 @@ async function fetchSource(source: MonitorSource): Promise<string> {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        const httpError = new MonitorHttpError(response.status);
+        if (
+          TRANSIENT_HTTP_STATUSES.has(response.status) &&
+          attempt < maxAttempts
+        ) {
+          lastError = httpError;
+          await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+          continue;
+        }
+        throw httpError;
       }
 
       return normalizeHtml(await response.text());
     } catch (error) {
+      if (error instanceof MonitorHttpError && !TRANSIENT_HTTP_STATUSES.has(error.status)) {
+        throw error;
+      }
       lastError = error;
       if (attempt < maxAttempts) {
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
@@ -144,7 +183,11 @@ async function fetchSource(source: MonitorSource): Promise<string> {
 }
 
 async function main(): Promise<void> {
+  const startedAt = new Date();
+  const elapsed = log.startTimer();
   const sources = readJson<MonitorSource[]>(configPath, []);
+  log.info(`Forrásfigyelés indul (${sources.length} hivatalos forrás).`);
+
   const previous = readJson<HashFile>(hashPath, {
     checked_at: '',
     sources: {},
@@ -155,6 +198,7 @@ async function main(): Promise<void> {
   };
   const changed: ChangedSource[] = [];
   const added: MonitorSource[] = [];
+  const blocked: BlockedSource[] = [];
   const errors: Array<MonitorSource & { error: string }> = [];
 
   let cursor = 0;
@@ -183,8 +227,8 @@ async function main(): Promise<void> {
               ...(newYears.length > 0 ? { new_years: newYears } : {}),
               ...(newKeywords.length > 0 ? { new_keywords: newKeywords } : {}),
             });
-            console.log(
-              `  ${source.label}: hasonlóság ${Math.round(similarity * 100)}% (küszöb ${Math.round(threshold * 100)}%)${
+            log.info(
+              `Változás: ${source.label} – hasonlóság ${Math.round(similarity * 100)}% (küszöb ${Math.round(threshold * 100)}%)${
                 newYears.length > 0 ? ` · új évszám: ${newYears.join(', ')}` : ''
               }`
             );
@@ -198,10 +242,21 @@ async function main(): Promise<void> {
           checked_at: next.checked_at,
         };
       } catch (error) {
-        errors.push({
-          ...source,
-          error: error instanceof Error ? error.message : String(error),
-        });
+        if (error instanceof MonitorHttpError && BLOCKED_LINK_STATUSES.has(error.status)) {
+          blocked.push({
+            ...source,
+            status: error.status,
+          });
+          log.warn(`Botblokk a forrásfigyelésben: ${source.label} (HTTP ${error.status})`);
+        } else {
+          const message = error instanceof Error ? error.message : String(error);
+          errors.push({
+            ...source,
+            error: message,
+          });
+          log.error(`Hiba a forrásfigyelésben: ${source.label} – ${message}`);
+        }
+
         if (previous.sources[source.url]) {
           next.sources[source.url] = previous.sources[source.url];
         }
@@ -211,7 +266,6 @@ async function main(): Promise<void> {
 
   await Promise.all(Array.from({ length: concurrency }, worker));
 
-  // Determinisztikus kulcssorrend a forráslista sorrendjében.
   const orderedSources: Record<string, StoredSource> = {};
   for (const source of sources) {
     if (next.sources[source.url]) {
@@ -224,23 +278,66 @@ async function main(): Promise<void> {
     checked_at: next.checked_at,
     changed,
     added,
+    blocked,
     errors,
   };
 
   fs.writeFileSync(hashPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
   fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 
-  console.log(`🔎 ${sources.length} forrás figyelése kész.`);
-  console.log(`🆕 Új: ${added.length}, változott: ${changed.length}, hiba: ${errors.length}`);
-  for (const item of changed) console.log(`- változott: ${item.label} (${item.url})`);
-  for (const item of errors) console.log(`- hiba: ${item.label} – ${item.error}`);
+  const durationMs = elapsed();
+  const status = errors.length > 0 ? 'warn' : 'ok';
+  const summary = `${sources.length} forrás · új: ${added.length}, változott: ${changed.length}, botblokk: ${blocked.length}, hiba: ${errors.length}`;
 
-  if (changed.length > 0 || errors.length > 0) {
-    process.exitCode = 0;
-  }
+  recordRunHistory({
+    kind: 'source-monitor',
+    started_at: startedAt.toISOString(),
+    finished_at: new Date().toISOString(),
+    duration_ms: durationMs,
+    source: process.env.CI ? 'github-actions' : 'local',
+    status,
+    summary,
+    metrics: {
+      total: sources.length,
+      added: added.length,
+      changed: changed.length,
+      blocked: blocked.length,
+      errors: errors.length,
+    },
+  });
+
+  writeStepSummary(
+    formatStepSummaryMarkdown(
+      '🔎 Forrásfigyelés összefoglaló',
+      [
+        ['Figyelt források', sources.length],
+        ['Változott', changed.length],
+        ['Új', added.length],
+        ['Botblokkolt (nem hiba)', blocked.length],
+        ['Hiba', errors.length],
+        ['Futásidő', `${Math.round(durationMs / 100) / 10} mp`],
+      ],
+      [
+        ...changed.map(
+          (item) =>
+            `Változott: **${item.label}** (${item.url})${
+              item.new_years?.length ? ` – új évszám: ${item.new_years.join(', ')}` : ''
+            }`
+        ),
+        ...blocked.map(
+          (item) => `Botblokk: **${item.label}** – HTTP ${item.status}`
+        ),
+        ...errors.map(
+          (item) => `Hiba: **${item.label}** – ${item.error}`
+        ),
+      ]
+    )
+  );
+
+  log.info(`🔎 ${summary} (${durationMs} ms)`);
 }
 
 main().catch((error) => {
-  console.error(error);
+  log.error('A forrásfigyelés hibával állt le.', error);
   process.exitCode = 1;
 });

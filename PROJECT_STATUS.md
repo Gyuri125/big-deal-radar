@@ -520,6 +520,8 @@ Ezek böngészőből jellemzően elérhetők; a fontosabb dealekhez alternatív,
 - A link-check és source-monitor `[skip ci]` commitokat használ.
 - A `data/state.json` és `public/status.json` gitignore-olt, generált.
 - A `data/digest-state.json` **commitolt** küldési ledger: ebből tudja a laptop és a GitHub Actions, hogy melyik digest-slot már ment ki.
+- A `data/run-history.json` **commitolt** futásnapló (utolsó 30 `daily`, `link-check` és `source-monitor` futás), ami a `/forrasok/` oldalon is megjelenik.
+- Lokálisan a `logs/` mappába Budapest időzónás napi `.log` és strukturált `.jsonl` fájlok íródnak automatikus titok-maszkolással és 30 napos rotációval.
 
 ---
 
@@ -572,6 +574,7 @@ Ezek böngészőből jellemzően elérhetők; a fontosabb dealekhez alternatív,
 | `npm run monitor:sources` | 15 hivatalos forrás figyelése (retry + párhuzamos futás + diff-kiemelés) |
 | `npm run monitor:issue` | GitHub Issue szöveg a változásokból |
 | `npm run audit:stale` | Adategészség és frissességi audit (lejárt / 2026-os / hiányzó ár / foglalásnyílás) |
+| `npm run logs` | Futásnapló (`data/run-history.json`) és strukturált `logs/` megtekintése (`--history`, `--errors`, `--component=...`) |
 
 ---
 

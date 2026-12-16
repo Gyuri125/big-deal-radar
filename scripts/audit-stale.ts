@@ -1,5 +1,8 @@
 import { loadDeals } from '../src/pipeline/load';
 import { diffDays, nextOccurrence, parseISODate } from '../src/utils/dates';
+import { createLogger } from '../src/utils/logger';
+
+const log = createLogger('audit');
 
 function main(): void {
   const { deals } = loadDeals();
@@ -92,6 +95,9 @@ function main(): void {
     }
   }
 
+  log.info(
+    `Adategészség audit: ${deals.length} deal · lejárt oneoff: ${expiredOneOff.length} · becsült éves: ${outdatedAnnual.length} · hiányzó normál ár: ${missingNormalPrice.length} · hiányzó booking_opens: ${missingBookingOpens.length}`
+  );
   console.log('');
 }
 

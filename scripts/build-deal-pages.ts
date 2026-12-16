@@ -28,6 +28,10 @@ import {
   type LinkStatusKind,
 } from '../src/utils/link-status';
 import { loadDeals } from '../src/pipeline/load';
+import { createLogger } from '../src/utils/logger';
+import { readRunHistory, type RunHistoryFile } from '../src/utils/run-history';
+
+const log = createLogger('build');
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
@@ -595,12 +599,27 @@ interface SourceMonitorReport {
   checked_at: string;
   changed: Array<{ label: string; url: string }>;
   added: Array<{ label: string; url: string }>;
+  blocked?: Array<{ label: string; url: string; status: number }>;
   errors: Array<{ label: string; url: string; error: string }>;
+}
+
+function runKindLabel(kind: string): string {
+  if (kind === 'daily') return 'Napi radar';
+  if (kind === 'link-check') return 'Linkellenőrzés';
+  if (kind === 'source-monitor') return 'Forrásfigyelés';
+  return kind;
+}
+
+function runStatusLabel(status: string): string {
+  if (status === 'ok') return 'OK';
+  if (status === 'warn') return 'Figyelmeztetés';
+  return 'Hiba';
 }
 
 function buildSourcesPage(
   status: LinkStatusFile | null,
-  monitor: SourceMonitorReport | null
+  monitor: SourceMonitorReport | null,
+  runHistory: RunHistoryFile | null = null
 ): string {
   const checked = status?.checked_at
     ? new Date(status.checked_at).toLocaleString('hu-HU', {
@@ -615,15 +634,21 @@ function buildSourcesPage(
         timeStyle: 'short',
       })
     : null;
+  const monitorBlockedCount = monitor?.blocked?.length ?? 0;
   const monitorProblems: Array<{
     label: string;
     url: string;
-    kind: 'változott' | 'hiba';
+    kind: 'változott' | 'botblokk' | 'hiba';
     error?: string;
   }> = [
     ...(monitor?.changed ?? []).map((item) => ({
       ...item,
       kind: 'változott' as const,
+    })),
+    ...(monitor?.blocked ?? []).map((item) => ({
+      ...item,
+      kind: 'botblokk' as const,
+      error: `HTTP ${item.status}`,
     })),
     ...(monitor?.errors ?? []).map((item) => ({
       ...item,
@@ -634,7 +659,7 @@ function buildSourcesPage(
   const monitorSection = monitor
     ? `<div class="monitor-box">
         <strong>Automatikus forrásfigyelés</strong>
-        <span>Utolsó futás: ${escapeHtml(monitorChecked ?? '')} · változott: ${monitor.changed.length} · hiba: ${monitor.errors.length}</span>
+        <span>Utolsó futás: ${escapeHtml(monitorChecked ?? '')} · változott: ${monitor.changed.length} · botblokk: ${monitorBlockedCount} · hiba: ${monitor.errors.length}</span>
         ${
           monitorProblems.length > 0
             ? `<ul>${monitorProblems
@@ -647,6 +672,34 @@ function buildSourcesPage(
         }
       </div>`
     : '';
+
+  const recentRuns = (runHistory?.entries ?? []).slice(0, 12);
+  const runHistorySection =
+    recentRuns.length > 0
+      ? `<section class="run-history" aria-label="Futásnapló">
+          <h2>Futásnapló</h2>
+          <p class="source-note">Az utolsó ${recentRuns.length} automatikus futás eredménye és futásideje.</p>
+          <ul class="run-list">
+            ${recentRuns
+              .map((entry) => {
+                const when = new Date(entry.finished_at).toLocaleString('hu-HU', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                });
+                const sec = `${(entry.duration_ms / 1000).toFixed(1)} mp`;
+                return `<li class="run-row run-${escapeHtml(entry.status)}">
+                  <span class="run-status">${escapeHtml(runStatusLabel(entry.status))}</span>
+                  <div class="run-main">
+                    <b>${escapeHtml(runKindLabel(entry.kind))} · <span>${escapeHtml(when)}</span></b>
+                    <span class="run-summary">${escapeHtml(entry.summary)}</span>
+                    <span class="run-meta">${escapeHtml(entry.source)} · ${escapeHtml(sec)}</span>
+                  </div>
+                </li>`;
+              })
+              .join('')}
+          </ul>
+        </section>`
+      : '';
 
   const kindOrder: Record<LinkStatusKind, number> = {
     failed: 0,
@@ -736,7 +789,19 @@ function buildSourcesPage(
     .source-main a{font-size:.8rem;font-weight:700;overflow-wrap:anywhere}
     .source-final,.source-deals,.source-error{font-size:.68rem;color:var(--muted);overflow-wrap:anywhere}
     .source-error{color:var(--error)}
-    @media(max-width:600px){.source-summary{grid-template-columns:repeat(2,1fr)}.source-row{flex-direction:column}.source-status{min-width:0}}
+    .run-history{margin-top:20px}
+    .run-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+    .run-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+    .run-status{flex:0 0 auto;min-width:96px;padding:3px 7px;border-radius:6px;font-size:.64rem;font-weight:800;text-align:center}
+    .run-ok .run-status{background:var(--ok-bg);color:var(--ok-text)}
+    .run-warn .run-status{background:var(--warn-bg);color:var(--warn-text)}
+    .run-error .run-status{background:var(--fail-bg);color:var(--fail-text)}
+    .run-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .run-main b{font-size:.8rem;color:var(--navy)}
+    .run-main b span{font-weight:500;color:var(--muted)}
+    .run-summary{font-size:.76rem;color:var(--lead)}
+    .run-meta{font-size:.66rem;color:var(--muted)}
+    @media(max-width:600px){.source-summary{grid-template-columns:repeat(2,1fr)}.source-row,.run-row{flex-direction:column}.source-status,.run-status{min-width:0}}
   </style>
 </head>
 <body>
@@ -751,6 +816,8 @@ function buildSourcesPage(
       <p class="lead">Átláthatóan mutatjuk, mely források élnek, melyek botblokkoltak, és hol volt hiba a legutóbbi ellenőrzéskor.</p>
       ${summary}
       ${monitorSection}
+      ${runHistorySection}
+      <h2>Forráslinkek</h2>
       <ul class="source-list">${rows}</ul>
       <p class="source-note">A linkellenőrzés hetente fut. Ha hibát látsz, a <a href="https://github.com/Gyuri125/big-deal-radar/issues/new/choose">GitHub Issue űrlapon</a> jelezheted.</p>
     </main>
@@ -763,6 +830,7 @@ function buildSourcesPage(
 }
 
 async function main(): Promise<void> {
+  const elapsed = log.startTimer();
   if (!fs.existsSync(dealsPath)) {
     throw new Error('Nincs data/deals.json – futtasd: npm run import');
   }
@@ -839,11 +907,12 @@ async function main(): Promise<void> {
         fs.readFileSync(monitorReportPath, 'utf8')
       ) as SourceMonitorReport)
     : null;
+  const runHistory = readRunHistory(root);
   const sourcesDir = path.join(distDir, 'forrasok');
   fs.mkdirSync(sourcesDir, { recursive: true });
   fs.writeFileSync(
     path.join(sourcesDir, 'index.html'),
-    buildSourcesPage(linkStatus, monitorReport),
+    buildSourcesPage(linkStatus, monitorReport, runHistory),
     'utf8'
   );
 
@@ -938,12 +1007,12 @@ ${feedItems
 `;
   fs.writeFileSync(path.join(distDir, 'feed.xml'), feed, 'utf8');
 
-  console.log(
-    `✅ ${deals.length} deal-oldal + ${collections.length} gyűjtemény + forrás-egészség + OG kép + sitemap + ${feedItems.length} elemes RSS elkészült.`
+  log.info(
+    `✅ ${deals.length} deal-oldal + ${collections.length} gyűjtemény + forrás-egészség + futásnapló + OG kép + sitemap + ${feedItems.length} elemes RSS elkészült (${elapsed()} ms).`
   );
 }
 
 main().catch((error) => {
-  console.error(error);
+  log.error('Statikus oldalak generálása hibával állt le.', error);
   process.exitCode = 1;
 });

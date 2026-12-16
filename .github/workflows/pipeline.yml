@@ -2,11 +2,11 @@ name: Napi radar
 
 on:
   schedule:
-    # GitHub Actions UTC-ben számol. Budapest: 08:00 / 12:00 / 20:00 (téli idő).
-    # Nyáron ezek 09:00 / 13:00 / 21:00 helyi idő szerint futnak.
-    - cron: '0 7 * * *'
-    - cron: '0 11 * * *'
-    - cron: '0 19 * * *'
+    # GitHub Actions UTC-ben számol; csúcsidőn kívüli percek a cron-torlódás ellen.
+    # Budapest téli idő: 07:17 / 12:23 / 19:37; nyári idő: 08:17 / 13:23 / 20:37.
+    - cron: '17 6 * * *'
+    - cron: '23 11 * * *'
+    - cron: '37 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -117,6 +117,15 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
         run: npm run check:live
+
+      - name: Logok mentése hiba esetén
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-logs-${{ github.run_id }}
+          path: logs/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Hibaértesítés Discordra
         if: failure() && steps.deployment_retry.outcome != 'success'

@@ -6,6 +6,14 @@ import {
   summarizeLinkStatuses,
   TRANSIENT_HTTP_STATUSES,
 } from '../src/utils/link-status';
+import { createLogger } from '../src/utils/logger';
+import {
+  formatStepSummaryMarkdown,
+  recordRunHistory,
+  writeStepSummary,
+} from '../src/utils/run-history';
+
+const log = createLogger('links');
 
 interface LinkCheck {
   url: string;
@@ -117,9 +125,12 @@ async function checkOne(url: string, dealTitles: string[]): Promise<LinkCheck> {
 }
 
 async function main(): Promise<void> {
+  const startedAt = new Date();
+  const elapsed = log.startTimer();
   const deals = loadDeals();
   const links = collectLinks(deals);
   const entries = [...links.entries()];
+  log.info(`Linkellenőrzés indul (${entries.length} egyedi link).`);
   const results: LinkCheck[] = [];
   let index = 0;
   const concurrency = 8;
@@ -176,18 +187,59 @@ async function main(): Promise<void> {
     'utf8'
   );
 
-  console.log(`\n🔗 ${results.length} egyedi link ellenőrzése kész.`);
-  console.log(`✅ OK: ${counts.ok}`);
+  const durationMs = elapsed();
+  const status =
+    counts.failed > 0 ? 'error' : counts.unreachable > 0 ? 'warn' : 'ok';
+  const summary = `${results.length} link · OK: ${counts.ok} · botblokk: ${counts.blocked} · elérhetetlen: ${counts.unreachable} · hiba: ${counts.failed}`;
+
+  recordRunHistory({
+    kind: 'link-check',
+    started_at: startedAt.toISOString(),
+    finished_at: new Date().toISOString(),
+    duration_ms: durationMs,
+    source: process.env.CI ? 'github-actions' : 'local',
+    status,
+    summary,
+    metrics: {
+      total: results.length,
+      ok: counts.ok,
+      redirected: redirected.length,
+      blocked: counts.blocked,
+      unreachable: counts.unreachable,
+      failed: counts.failed,
+    },
+  });
+
+  writeStepSummary(
+    formatStepSummaryMarkdown(
+      '🔗 Linkellenőrzés összefoglaló',
+      [
+        ['Ellenőrzött linkek', results.length],
+        ['OK', counts.ok],
+        ['Átirányítva', redirected.length],
+        ['Botblokk', counts.blocked],
+        ['Elérhetetlen (átmeneti)', counts.unreachable],
+        ['Valódi hiba', counts.failed],
+        ['Futásidő', `${Math.round(durationMs / 100) / 10} mp`],
+      ],
+      [
+        ...failed.map(
+          (item) =>
+            `Hiba: [${item.status}] ${item.url}${item.error ? ` – ${item.error}` : ''} (${item.deals.join(', ')})`
+        ),
+        ...unreachable.map(
+          (item) =>
+            `Elérhetetlen: [${item.status}] ${item.url}${item.error ? ` – ${item.error}` : ''}`
+        ),
+      ]
+    )
+  );
+
+  log.info(`🔗 ${summary} (${durationMs} ms)`);
   console.log(`↪️  Átirányítva: ${redirected.length}`);
-  console.log(
-    `⚠️  Botblokk (böngészőben valószínűleg ok): ${counts.blocked}`
-  );
-  console.log(
-    `⚠️  Elérhetetlen (átmeneti hálózati hiba): ${counts.unreachable}`
-  );
-  console.log(`❌ HTTP hiba: ${counts.failed}`);
 
   if (blocked.length > 0) {
+    log.debug(`Botblokkolt oldalak (${blocked.length} db).`);
     console.log('\nBotblokkolt oldalak:');
     for (const result of blocked.sort((a, b) => a.url.localeCompare(b.url))) {
       console.log(`- [${result.status}] ${result.url}`);
@@ -195,6 +247,7 @@ async function main(): Promise<void> {
   }
 
   if (unreachable.length > 0) {
+    log.warn(`Elérhetetlen linkek: ${unreachable.length} db (nem buktatják meg a workflow-t).`);
     console.log('\nElérhetetlen linkek (nem buktatják meg a workflow-t):');
     for (const result of unreachable.sort((a, b) =>
       a.url.localeCompare(b.url)
@@ -208,6 +261,7 @@ async function main(): Promise<void> {
   }
 
   if (failed.length > 0) {
+    log.error(`Hibás linkek: ${failed.length} db.`);
     console.log('\nHibás linkek:');
     for (const result of failed.sort((a, b) => a.url.localeCompare(b.url))) {
       console.log(
@@ -221,6 +275,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error);
+  log.error('A linkellenőrzés hibával állt le.', error);
   process.exitCode = 1;
 });

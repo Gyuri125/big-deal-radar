@@ -15,7 +15,14 @@ import {
 import { notifyDigest, notifyError } from './notifiers';
 import { sendDiscordTest } from './notifiers/discord';
 import { sendTelegramTest } from './notifiers/telegram';
-import { logger } from './utils/logger';
+import { createLogger } from './utils/logger';
+import {
+  formatStepSummaryMarkdown,
+  recordRunHistory,
+  writeStepSummary,
+} from './utils/run-history';
+
+const logger = createLogger('cli');
 
 interface Flags {
   dryRun: boolean;
@@ -154,7 +161,9 @@ function commitAndPush(): void {
 
 async function daily(flags: Flags): Promise<void> {
   const now = new Date();
+  const elapsed = logger.startTimer();
   const source = flags.ci || process.env.CI ? 'github-actions' : 'local';
+  let notifyNote = 'kihagyva';
 
   logger.info(`Napi radar indul (${source}).`);
 
@@ -213,6 +222,7 @@ async function daily(flags: Flags): Promise<void> {
           last_attempt_at: now.toISOString(),
           last_attempt_ok: true,
         });
+        notifyNote = `elküldve (${decision.slot})`;
         logger.info(
           `Digest elküldve (${decision.slot}; Discord: ${result.discord}, Telegram: ${result.telegram}).`
         );
@@ -241,14 +251,18 @@ async function daily(flags: Flags): Promise<void> {
           last_attempt_at: now.toISOString(),
           last_attempt_ok: false,
         });
+        notifyNote = `hiba (${failure})`;
         logger.error(`Értesítési hiba: ${failure} digestküldés sikertelen.`);
       } else {
+        notifyNote = 'nincs csatorna';
         logger.info('Nincs beállított értesítési csatorna – digest kihagyva.');
       }
     } else {
+      notifyNote = decision.reason;
       logger.info(`Értesítés kihagyva: ${decision.reason}.`);
     }
   } else {
+    notifyNote = '--no-notify';
     logger.info('Értesítés kihagyva (--no-notify).');
   }
 
@@ -270,6 +284,23 @@ async function daily(flags: Flags): Promise<void> {
   });
 
   if (errors.length > 0) {
+    if (!(flags.noNotify && flags.noBuild)) {
+      const durationMs = elapsed();
+      recordRunHistory({
+        kind: 'daily',
+        started_at: now.toISOString(),
+        finished_at: new Date().toISOString(),
+        duration_ms: durationMs,
+        source,
+        status: 'error',
+        summary: `Hiba: ${errors[0]}`,
+        metrics: {
+          total: summary.total,
+          upcoming7: digest.counts.upcoming,
+          bookingOpens: digest.counts.bookingOpens,
+        },
+      });
+    }
     throw new Error(errors.join('\n'));
   }
 
@@ -278,6 +309,39 @@ async function daily(flags: Flags): Promise<void> {
   } else {
     logger.info('Build kihagyva (--no-build).');
   }
+
+  const durationMs = elapsed();
+  if (!(flags.noNotify && flags.noBuild)) {
+    recordRunHistory({
+      kind: 'daily',
+      started_at: now.toISOString(),
+      finished_at: new Date().toISOString(),
+      duration_ms: durationMs,
+      source,
+      status: 'ok',
+      summary: `${summary.total} deal · 7 napos: ${digest.counts.upcoming} · foglalásnyílás: ${digest.counts.bookingOpens} · digest: ${notifyNote}`,
+      metrics: {
+        total: summary.total,
+        upcoming7: digest.counts.upcoming,
+        month: digest.counts.month,
+        bookingOpens: digest.counts.bookingOpens,
+      },
+    });
+  }
+
+  writeStepSummary(
+    formatStepSummaryMarkdown('📡 Napi radar összefoglaló', [
+      ['Forrás', source],
+      ['Összes deal', summary.total],
+      ['Következő 7 nap', digest.counts.upcoming],
+      ['Havi radar', digest.counts.month],
+      ['Foglalásnyílás (14 nap)', digest.counts.bookingOpens],
+      ['Értesítés', notifyNote],
+      ['Futásidő', `${Math.round(durationMs / 100) / 10} mp`],
+    ])
+  );
+
+  logger.info(`Napi radar kész (${durationMs} ms).`);
 
   if (flags.commit && !flags.ci) {
     commitAndPush();

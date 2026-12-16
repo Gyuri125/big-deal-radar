@@ -13,6 +13,7 @@ interface MonitorReport {
   checked_at: string;
   changed: MonitorItem[];
   added: MonitorItem[];
+  blocked?: Array<MonitorItem & { status: number }>;
   errors: Array<MonitorItem & { error: string }>;
 }
 
@@ -67,6 +68,14 @@ if (report.errors.length > 0) {
   lines.push('## Hibák', '');
   for (const item of report.errors) {
     lines.push(`- **${item.label}** – ${item.url} – ${item.error}`);
+  }
+  lines.push('');
+}
+
+if (report.blocked && report.blocked.length > 0) {
+  lines.push('## Botblokkolt források (tájékoztató)', '');
+  for (const item of report.blocked) {
+    lines.push(`- **${item.label}** – ${item.url} (HTTP ${item.status})`);
   }
   lines.push('');
 }

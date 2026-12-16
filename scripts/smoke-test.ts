@@ -1,5 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createLogger } from '../src/utils/logger';
+
+const log = createLogger('smoke');
 
 const root = process.cwd();
 const siteUrl = (
@@ -107,6 +110,7 @@ async function main(): Promise<void> {
       : []),
   ];
 
+  const elapsed = log.startTimer();
   let lastErrors: string[] = [];
   for (let attempt = 1; attempt <= 6; attempt += 1) {
     const errors: string[] = [];
@@ -124,23 +128,23 @@ async function main(): Promise<void> {
     }
 
     if (errors.length === 0) {
-      console.log(`✅ Élő smoke test sikeres (${attempt}. próba).`);
+      log.info(`✅ Élő smoke test sikeres (${attempt}. próba, ${elapsed()} ms).`);
       return;
     }
 
     lastErrors = errors;
     if (attempt < 6) {
-      console.log(`⏳ ${attempt}. próba nem sikerült, 5 mp múlva újra...`);
+      log.warn(`⏳ ${attempt}. próba nem sikerült (${errors.length} hiba), 5 mp múlva újra...`);
       await sleep(5000);
     }
   }
 
-  console.error('❌ Élő smoke test sikertelen:');
+  log.error('❌ Élő smoke test sikertelen.', { errors: lastErrors });
   for (const error of lastErrors) console.error(`- ${error}`);
   process.exitCode = 1;
 }
 
 main().catch((error) => {
-  console.error(error);
+  log.error('Smoke test váratlan hiba.', error);
   process.exitCode = 1;
 });

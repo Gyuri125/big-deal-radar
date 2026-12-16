@@ -44,6 +44,7 @@ jobs:
           git config user.name "big-deal-radar-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/source-hashes.json data/source-monitor-report.json
+          if [ -f data/run-history.json ]; then git add data/run-history.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): forrásfigyelés $(date +%F) [skip ci]"
             for attempt in 1 2 3; do
@@ -60,6 +61,15 @@ jobs:
           else
             echo "Nincs commitolható változás."
           fi
+
+      - name: Logok mentése hiba esetén
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-monitor-logs-${{ github.run_id }}
+          path: logs/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Issue nyitása vagy frissítése változás esetén
         if: always()

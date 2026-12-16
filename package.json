@@ -21,7 +21,8 @@
     "check:live": "tsx scripts/smoke-test.ts",
     "monitor:sources": "tsx scripts/monitor-sources.ts",
     "monitor:issue": "tsx scripts/write-monitor-issue.ts",
-    "audit:stale": "tsx scripts/audit-stale.ts"
+    "audit:stale": "tsx scripts/audit-stale.ts",
+    "logs": "tsx scripts/view-logs.ts"
   },
   "engines": {
     "node": ">=20"
