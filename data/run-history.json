@@ -1,6 +1,22 @@
 {
-  "updated_at": "2026-12-16T08:48:42.065Z",
+  "updated_at": "2026-12-16T20:21:20.932Z",
   "entries": [
+    {
+      "kind": "daily",
+      "started_at": "2026-12-16T20:21:18.214Z",
+      "finished_at": "2026-12-16T20:21:20.932Z",
+      "duration_ms": 2718,
+      "source": "github-actions",
+      "status": "ok",
+      "summary": "106 deal · 7 napos: 2 · foglalásnyílás: 0 · digest: nincs 3 napon belüli esemény vagy foglalásnyílás",
+      "metrics": {
+        "total": 106,
+        "upcoming7": 2,
+        "month": 4,
+        "bookingOpens": 0
+      },
+      "id": "daily-d31f2d2f"
+    },
     {
       "kind": "link-check",
       "started_at": "2026-12-16T08:47:41.061Z",
