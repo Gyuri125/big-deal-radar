@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-15T00:32:05.681Z",
+  "checked_at": "2026-12-16T08:37:43.987Z",
   "total": 138,
-  "ok": 121,
+  "ok": 117,
   "redirected": 26,
-  "blocked": 17,
-  "failed": 0,
-  "unreachable": 0,
+  "blocked": 16,
+  "failed": 1,
+  "unreachable": 4,
   "links": [
     {
       "url": "https://aborfesztival.hu/",
@@ -366,9 +366,9 @@
     },
     {
       "url": "https://latashonapja.hu/",
-      "status": 200,
-      "finalUrl": "https://latashonapja.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: latashonapja.hu:443, timeout: 10000ms)",
       "deals": [
         "Látás Hónapja – ingyenes szemvizsgálat"
       ]
@@ -550,7 +550,7 @@
     },
     {
       "url": "https://sparbudapestmaraton.hu/nevezesi-infok",
-      "status": 520,
+      "status": 202,
       "finalUrl": "https://sparbudapestmaraton.hu/nevezesi-infok",
       "error": null,
       "deals": [
@@ -595,9 +595,9 @@
     },
     {
       "url": "https://tajhazszovetseg.hu/tajhazak-napja-esemenysorozat",
-      "status": 200,
-      "finalUrl": "https://tajhazszovetseg.hu/tajhazak-napja-esemenysorozat/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Hostname/IP does not match certificate's altnames: Host: tajhazszovetseg.hu. is not in the cert's altnames: DNS:*.elin.hu, DNS:elin.hu",
       "deals": [
         "Tájházak és Szabadtéri Múzeumok Napja"
       ]
@@ -766,9 +766,9 @@
     },
     {
       "url": "https://www.bowling.hu/",
-      "status": 200,
-      "finalUrl": "https://www.bowling.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.bowling.hu:443, timeout: 10000ms)",
       "deals": [
         "Bowling/lézerharc happy hour"
       ]
@@ -994,7 +994,7 @@
     },
     {
       "url": "https://www.mavcsoport.hu/eloszezon",
-      "status": 200,
+      "status": 404,
       "finalUrl": "https://www.mavcsoport.hu/eloszezon",
       "error": null,
       "deals": [
@@ -1166,9 +1166,9 @@
     },
     {
       "url": "https://www.szabaduloszoba.hu/",
-      "status": 200,
-      "finalUrl": "https://www.szabaduloszoba.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.szabaduloszoba.hu:443, timeout: 10000ms)",
       "deals": [
         "Escape room hétköznap nappali"
       ]

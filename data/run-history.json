@@ -1,0 +1,23 @@
+{
+  "updated_at": "2026-12-16T08:37:43.989Z",
+  "entries": [
+    {
+      "kind": "link-check",
+      "started_at": "2026-12-16T08:36:42.510Z",
+      "finished_at": "2026-12-16T08:37:43.989Z",
+      "duration_ms": 61479,
+      "source": "github-actions",
+      "status": "error",
+      "summary": "138 link · OK: 117 · botblokk: 16 · elérhetetlen: 4 · hiba: 1",
+      "metrics": {
+        "total": 138,
+        "ok": 117,
+        "redirected": 26,
+        "blocked": 16,
+        "unreachable": 4,
+        "failed": 1
+      },
+      "id": "link-check-43a9d30d"
+    }
+  ]
+}
