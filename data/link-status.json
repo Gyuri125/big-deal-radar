@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-16T08:48:42.063Z",
+  "checked_at": "2026-12-21T14:15:34.107Z",
   "total": 138,
-  "ok": 120,
-  "redirected": 26,
-  "blocked": 17,
+  "ok": 112,
+  "redirected": 25,
+  "blocked": 15,
   "failed": 0,
-  "unreachable": 1,
+  "unreachable": 11,
   "links": [
     {
       "url": "https://aborfesztival.hu/",
@@ -82,9 +82,9 @@
     },
     {
       "url": "https://artmoziegyesulet.hu",
-      "status": 200,
-      "finalUrl": "https://www.artmoziegyesulet.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: artmoziegyesulet.hu:443, timeout: 10000ms)",
       "deals": [
         "Európai Art Mozi Nap"
       ]
@@ -118,9 +118,9 @@
     },
     {
       "url": "https://bookfestival.hu/",
-      "status": 200,
-      "finalUrl": "https://bookfestival.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: connect ECONNREFUSED 185.80.48.54:443",
       "deals": [
         "Budapesti Könyvfesztivál"
       ]
@@ -210,9 +210,9 @@
     },
     {
       "url": "https://csokoladefesztival.hu/",
-      "status": 200,
-      "finalUrl": "https://csokoladefesztival.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: csokoladefesztival.hu:443, timeout: 10000ms)",
       "deals": [
         "Csokoládéfesztivál"
       ]
@@ -496,9 +496,9 @@
     },
     {
       "url": "https://palinkafesztival.hu/",
-      "status": 403,
-      "finalUrl": "https://palinkafesztival.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: palinkafesztival.hu:443, timeout: 10000ms)",
       "deals": [
         "Pálinkafesztivál"
       ]
@@ -514,7 +514,7 @@
     },
     {
       "url": "https://recordstoreday.com/",
-      "status": 202,
+      "status": 200,
       "finalUrl": "https://recordstoreday.com/",
       "error": null,
       "deals": [
@@ -550,7 +550,7 @@
     },
     {
       "url": "https://sparbudapestmaraton.hu/nevezesi-infok",
-      "status": 520,
+      "status": 202,
       "finalUrl": "https://sparbudapestmaraton.hu/nevezesi-infok",
       "error": null,
       "deals": [
@@ -597,7 +597,7 @@
       "url": "https://tajhazszovetseg.hu/tajhazak-napja-esemenysorozat",
       "status": "ERR",
       "finalUrl": null,
-      "error": "fetch failed: Connect Timeout Error (attempted address: tajhazszovetseg.hu:443, timeout: 10000ms)",
+      "error": "fetch failed: Hostname/IP does not match certificate's altnames: Host: tajhazszovetseg.hu. is not in the cert's altnames: DNS:*.elin.hu, DNS:elin.hu",
       "deals": [
         "Tájházak és Szabadtéri Múzeumok Napja"
       ]
@@ -631,9 +631,9 @@
     },
     {
       "url": "https://unnepikonyvhet.hu/",
-      "status": 200,
-      "finalUrl": "https://unnepikonyvhet.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: connect ECONNREFUSED 185.80.48.54:443",
       "deals": [
         "Ünnepi Könyvhét"
       ]
@@ -766,9 +766,9 @@
     },
     {
       "url": "https://www.bowling.hu/",
-      "status": 200,
-      "finalUrl": "https://www.bowling.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.bowling.hu:443, timeout: 10000ms)",
       "deals": [
         "Bowling/lézerharc happy hour"
       ]
@@ -784,7 +784,7 @@
     },
     {
       "url": "https://www.bud.hu/",
-      "status": 200,
+      "status": 403,
       "finalUrl": "https://www.bud.hu/",
       "error": null,
       "deals": [
@@ -839,18 +839,18 @@
     },
     {
       "url": "https://www.egeszsegor.hu/spg/438423,343964/Majus-a-vernyomasmeres-honapja-merje-On-is-rendsze",
-      "status": 200,
-      "finalUrl": "https://www.egeszsegor.hu/spg/438423,343964/Majus-a-vernyomasmeres-honapja-merje-On-is-rendsze",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.egeszsegor.hu:443, timeout: 10000ms)",
       "deals": [
         "Vérnyomásmérés hónapja"
       ]
     },
     {
       "url": "https://www.elektromos-auto-palyazat.hu/",
-      "status": 200,
-      "finalUrl": "https://www.elektromos-auto-palyazat.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.elektromos-auto-palyazat.hu:443, timeout: 10000ms)",
       "deals": [
         "Zöld autó / EV támogatás"
       ]
@@ -1166,9 +1166,9 @@
     },
     {
       "url": "https://www.szabaduloszoba.hu/",
-      "status": 200,
-      "finalUrl": "https://www.szabaduloszoba.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.szabaduloszoba.hu:443, timeout: 10000ms)",
       "deals": [
         "Escape room hétköznap nappali"
       ]
@@ -1193,9 +1193,9 @@
     },
     {
       "url": "https://www.taborfigyelo.hu/",
-      "status": 403,
-      "finalUrl": "https://www.taborfigyelo.hu/",
-      "error": null,
+      "status": "ERR",
+      "finalUrl": null,
+      "error": "fetch failed: Connect Timeout Error (attempted address: www.taborfigyelo.hu:443, timeout: 10000ms)",
       "deals": [
         "Táborok early bird"
       ]

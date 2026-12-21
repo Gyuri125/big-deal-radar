@@ -1,6 +1,24 @@
 {
-  "updated_at": "2026-12-20T21:53:40.733Z",
+  "updated_at": "2026-12-21T14:15:34.108Z",
   "entries": [
+    {
+      "kind": "link-check",
+      "started_at": "2026-12-21T14:14:23.016Z",
+      "finished_at": "2026-12-21T14:15:34.108Z",
+      "duration_ms": 71092,
+      "source": "github-actions",
+      "status": "warn",
+      "summary": "138 link · OK: 112 · botblokk: 15 · elérhetetlen: 11 · hiba: 0",
+      "metrics": {
+        "total": 138,
+        "ok": 112,
+        "redirected": 25,
+        "blocked": 15,
+        "unreachable": 11,
+        "failed": 0
+      },
+      "id": "link-check-beb31b25"
+    },
     {
       "kind": "daily",
       "started_at": "2026-12-20T21:53:39.033Z",
