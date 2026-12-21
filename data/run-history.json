@@ -1,6 +1,23 @@
 {
-  "updated_at": "2026-12-21T15:09:35.044Z",
+  "updated_at": "2026-12-21T17:37:47.606Z",
   "entries": [
+    {
+      "kind": "source-monitor",
+      "started_at": "2026-12-21T17:37:40.201Z",
+      "finished_at": "2026-12-21T17:37:47.606Z",
+      "duration_ms": 7405,
+      "source": "github-actions",
+      "status": "warn",
+      "summary": "15 forrás · új: 0, változott: 3, botblokk: 1, hiba: 1",
+      "metrics": {
+        "total": 15,
+        "added": 0,
+        "changed": 3,
+        "blocked": 1,
+        "errors": 1
+      },
+      "id": "source-monitor-11eae0b1"
+    },
     {
       "kind": "daily",
       "started_at": "2026-12-21T15:09:32.150Z",

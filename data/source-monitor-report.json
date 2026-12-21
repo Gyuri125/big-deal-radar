@@ -1,52 +1,71 @@
 {
-  "checked_at": "2026-12-15T04:32:42.079Z",
+  "checked_at": "2026-12-21T17:37:40.754Z",
   "changed": [
     {
-      "label": "SZIGET",
-      "url": "https://szigetfestival.com/en/",
-      "threshold": 0.85,
-      "similarity": 0.82,
+      "label": "Advent Bazilika",
+      "url": "https://adventbazilika.hu/",
+      "similarity": 0,
       "new_keywords": [
-        "login",
-        "make",
-        "world",
-        "bigger",
-        "secure",
-        "passes",
-        "voucher",
-        "tuesday",
-        "wednesday",
-        "thursday",
-        "friday",
-        "saturday"
+        "moment",
+        "please",
+        "loader",
+        "wait",
+        "while",
+        "your",
+        "request",
+        "being",
+        "verified"
       ]
     },
     {
-      "label": "Budapest Borfesztivál",
-      "url": "https://aborfesztival.hu/",
-      "similarity": 0.88,
+      "label": "Gourmet Fesztivál",
+      "url": "https://gourmetfesztival.hu/hu/",
+      "similarity": 0,
       "new_keywords": [
-        "árul",
-        "érem",
-        "borról",
-        "hogyan",
-        "segíthet",
-        "borválasztásban",
-        "elindult",
-        "borversenyre",
-        "számos",
-        "közönsége",
-        "számára",
-        "érdekes"
+        "moment",
+        "please",
+        "loader",
+        "wait",
+        "while",
+        "your",
+        "request",
+        "being",
+        "verified"
+      ]
+    },
+    {
+      "label": "Magyar Múzeumok",
+      "url": "https://museum.hu/",
+      "similarity": 0.87,
+      "new_keywords": [
+        "hétfő",
+        "tamás",
+        "pécs",
+        "ismeretlen",
+        "művész",
+        "század",
+        "végéről",
+        "janus",
+        "pannonius",
+        "modern",
+        "épített",
+        "katonai"
       ]
     }
   ],
   "added": [],
-  "errors": [
+  "blocked": [
     {
       "label": "Budapesti Színházak Éjszakája",
       "url": "https://bpsze.hu/",
-      "error": "HTTP 403"
+      "status": 403
+    }
+  ],
+  "errors": [
+    {
+      "label": "Ünnepi Könyvhét",
+      "url": "https://unnepikonyvhet.hu/",
+      "error": "fetch failed"
     }
   ]
 }
