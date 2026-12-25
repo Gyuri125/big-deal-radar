@@ -1,6 +1,22 @@
 {
-  "updated_at": "2026-12-25T17:50:26.001Z",
+  "updated_at": "2026-12-25T23:11:02.612Z",
   "entries": [
+    {
+      "kind": "daily",
+      "started_at": "2026-12-25T23:10:59.219Z",
+      "finished_at": "2026-12-25T23:11:02.612Z",
+      "duration_ms": 3393,
+      "source": "github-actions",
+      "status": "ok",
+      "summary": "106 deal · 7 napos: 6 · foglalásnyílás: 0 · digest: éjszakai csendes időszak (06:00 előtt)",
+      "metrics": {
+        "total": 106,
+        "upcoming7": 6,
+        "month": 1,
+        "bookingOpens": 0
+      },
+      "id": "daily-4598f2b5"
+    },
     {
       "kind": "daily",
       "started_at": "2026-12-25T17:50:23.622Z",
@@ -467,22 +483,6 @@
         "bookingOpens": 0
       },
       "id": "daily-dde76aef"
-    },
-    {
-      "kind": "daily",
-      "started_at": "2026-12-16T20:21:18.214Z",
-      "finished_at": "2026-12-16T20:21:20.932Z",
-      "duration_ms": 2718,
-      "source": "github-actions",
-      "status": "ok",
-      "summary": "106 deal · 7 napos: 2 · foglalásnyílás: 0 · digest: nincs 3 napon belüli esemény vagy foglalásnyílás",
-      "metrics": {
-        "total": 106,
-        "upcoming7": 2,
-        "month": 4,
-        "bookingOpens": 0
-      },
-      "id": "daily-d31f2d2f"
     }
   ]
 }
