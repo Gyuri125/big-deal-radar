@@ -1,6 +1,23 @@
 {
-  "updated_at": "2026-12-28T16:32:11.438Z",
+  "updated_at": "2026-12-28T18:37:10.210Z",
   "entries": [
+    {
+      "kind": "source-monitor",
+      "started_at": "2026-12-28T18:37:02.044Z",
+      "finished_at": "2026-12-28T18:37:10.210Z",
+      "duration_ms": 8166,
+      "source": "github-actions",
+      "status": "warn",
+      "summary": "15 forrás · új: 0, változott: 0, botblokk: 1, hiba: 1",
+      "metrics": {
+        "total": 15,
+        "added": 0,
+        "changed": 0,
+        "blocked": 1,
+        "errors": 1
+      },
+      "id": "source-monitor-3bad5645"
+    },
     {
       "kind": "daily",
       "started_at": "2026-12-28T16:32:08.365Z",
@@ -469,22 +486,6 @@
         "bookingOpens": 0
       },
       "id": "daily-69b399c9"
-    },
-    {
-      "kind": "daily",
-      "started_at": "2026-12-19T15:57:07.272Z",
-      "finished_at": "2026-12-19T15:57:10.312Z",
-      "duration_ms": 3040,
-      "source": "github-actions",
-      "status": "ok",
-      "summary": "106 deal · 7 napos: 2 · foglalásnyílás: 0 · digest: nincs 3 napon belüli esemény vagy foglalásnyílás",
-      "metrics": {
-        "total": 106,
-        "upcoming7": 2,
-        "month": 4,
-        "bookingOpens": 0
-      },
-      "id": "daily-3e60714f"
     }
   ]
 }

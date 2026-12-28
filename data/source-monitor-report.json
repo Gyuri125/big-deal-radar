@@ -1,58 +1,6 @@
 {
-  "checked_at": "2026-12-21T17:37:40.754Z",
-  "changed": [
-    {
-      "label": "Advent Bazilika",
-      "url": "https://adventbazilika.hu/",
-      "similarity": 0,
-      "new_keywords": [
-        "moment",
-        "please",
-        "loader",
-        "wait",
-        "while",
-        "your",
-        "request",
-        "being",
-        "verified"
-      ]
-    },
-    {
-      "label": "Gourmet Fesztivál",
-      "url": "https://gourmetfesztival.hu/hu/",
-      "similarity": 0,
-      "new_keywords": [
-        "moment",
-        "please",
-        "loader",
-        "wait",
-        "while",
-        "your",
-        "request",
-        "being",
-        "verified"
-      ]
-    },
-    {
-      "label": "Magyar Múzeumok",
-      "url": "https://museum.hu/",
-      "similarity": 0.87,
-      "new_keywords": [
-        "hétfő",
-        "tamás",
-        "pécs",
-        "ismeretlen",
-        "művész",
-        "század",
-        "végéről",
-        "janus",
-        "pannonius",
-        "modern",
-        "épített",
-        "katonai"
-      ]
-    }
-  ],
+  "checked_at": "2026-12-28T18:37:02.259Z",
+  "changed": [],
   "added": [],
   "blocked": [
     {
